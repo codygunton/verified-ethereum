@@ -225,6 +225,7 @@
     .role-trusted { color: #f87171; font-weight: 700; }
     .role-proved { color: #4ade80; font-weight: 700; }
     .role-untrusted { color: #94a3b8; font-weight: 700; }
+    .role-checked { color: #fbbf24; font-weight: 700; }
     .step-card {
       scroll-margin-top: 84px;
       border: 1px solid #1e293b;
@@ -240,6 +241,7 @@
     .step-card[data-role="trusted"] { border-left-color: #f87171; }
     .step-card[data-role="proved"] { border-left-color: #4ade80; }
     .step-card[data-role="untrusted"] { border-left-color: #94a3b8; }
+    .step-card[data-role="checked"] { border-left-color: #fbbf24; }
     .step-card:hover {
       background: #162033;
       border-color: #334155;
@@ -342,10 +344,11 @@
   <div class="split-layout">
     <div class="pane-left" id="pane-left">
       <h1>Kraken and <code>leanSPHINCS</code> Verification Pipeline</h1>
-      <p><code>leanSPHINCS</code> proves two native Linux verifiers (<code>x86_64</code> via <code>Kraken/X64</code> and <code>aarch64</code> via <code>Kraken/AArch64</code>). Boxes show artifacts and models, and arrow color shows trust role. Scroll to zoom, drag to pan, and click any arrow or box to jump to its breakdown.</p>
+      <p><code>formal/Proofs/lean_sig_asm</code> proves the <code>x86_64</code> and <code>aarch64</code> assembly that the pinned <code>rustc</code> emits for the <code>leanSPHINCS</code> verifier and its two bindings wrappers, over Kraken's instruction semantics (<code>Kraken/X64</code>, <code>Kraken/AArch64</code>). The Linux bindings run this code. The page describes release <code>bindings-v0.25.0</code>. Boxes show artifacts and models, and arrow color shows the status of each step. Scroll to zoom, drag to pan, and click any arrow or box to jump to its breakdown.</p>
 
       <div class="legend-bar">
-        <span class="legend-item"><svg width="32" height="12" viewBox="0 0 34 12"><line x1="2" y1="6" x2="26" y2="6" stroke="#f87171" stroke-width="2.5"/><polygon points="25,2 33,6 25,10" fill="#f87171"/></svg><strong>Trusted</strong> (in TCB)</span>
+        <span class="legend-item"><svg width="32" height="12" viewBox="0 0 34 12"><line x1="2" y1="6" x2="26" y2="6" stroke="#f87171" stroke-width="2.5"/><polygon points="25,2 33,6 25,10" fill="#f87171"/></svg><strong>Trusted</strong> (no proof, no check)</span>
+        <span class="legend-item"><svg width="32" height="12" viewBox="0 0 34 12"><line x1="2" y1="6" x2="26" y2="6" stroke="#fbbf24" stroke-width="2.5"/><polygon points="25,2 33,6 25,10" fill="#fbbf24"/></svg><strong>Checked</strong> (tests on concrete inputs, not proved)</span>
         <span class="legend-item"><svg width="32" height="12" viewBox="0 0 34 12"><line x1="2" y1="6" x2="26" y2="6" stroke="#4ade80" stroke-width="2.5"/><polygon points="25,2 33,6 25,10" fill="#4ade80"/></svg><strong>Proved</strong> (Lean 4 kernel)</span>
         <span class="legend-item"><svg width="32" height="12" viewBox="0 0 34 12"><line x1="2" y1="6" x2="26" y2="6" stroke="#94a3b8" stroke-width="2.5"/><polygon points="25,2 33,6 25,10" fill="#94a3b8"/></svg><strong>Untrusted</strong> (checked downstream)</span>
       </div>
@@ -363,21 +366,21 @@ flowchart TD
     classDef nodeBox fill:#1e293b,stroke:#475569,stroke-width:1.5px,color:#f1f5f9
 
     SRC["Rust verifier + wrapper source"]:::nodeBox
-    ASM["Compiled assembly (.s, x86-64 + AArch64)"]:::nodeBox
-    VENDOR["Vendor ISA Spec (SDM / Arm ASL, UNCHECKED)"]:::nodeBox
+    ASM["Pinned assembly (.s, x86-64 + AArch64)"]:::nodeBox
+    VENDOR["Vendor ISA specification (Intel SDM, AMD APM, Arm ARM)"]:::nodeBox
+    SUF["Scheme repository ethereum/lean-sphincs: SUF-CMA theorems"]:::nodeBox
 
     subgraph PROOF["Formal Proof (Lean 4)"]
-        SUF["SUF-CMA statement on bytes (formal/Statement/LeanSphincs.lean)"]:::nodeBox
-        SPEC["Verifier spec on bytes (Sphincs.verifyWithKeccak)"]:::nodeBox
-        AST["Parsed assembly AST"]:::nodeBox
+        SPEC["Verifier specification on bytes (Sphincs.verify)"]:::nodeBox
+        AST["Parsed programs"]:::nodeBox
         SYMOUT["Symbolic block summaries"]:::nodeBox
-        SEM["Kraken ISA + Host model"]:::nodeBox
+        SEM["Kraken semantics + Host model"]:::nodeBox
         PROOFTERM["Lean proof term"]:::nodeBox
-        THM["Correctness + confinement + wrapper theorems"]:::nodeBox
+        THM["End theorems: correctness, confinement, wrappers"]:::nodeBox
     end
 
     subgraph RUN["Production Binary (Linux x86-64 / AArch64)"]
-        BIND["Outer bindings FFI glue"]:::nodeBox
+        BIND["Binding code (Rust glue + language FFI)"]:::nodeBox
         ARCHIVE["Static assembly archive (.a)"]:::nodeBox
         ELF["Linked Linux binary / .so"]:::nodeBox
         PROC["Loaded process + caller ABI"]:::nodeBox
@@ -387,35 +390,35 @@ flowchart TD
     SRC -->|"1. rustc"| ASM
     ASM -->|"2. Assembly parser"| AST
     AST -->|"3. Symbolic executor"| SYMOUT
-    AST -->|"4. Kraken ISA + Host semantics"| SEM
-    SUF -->|"5. Permutation := Keccak-f[1600]"| SPEC
+    AST -->|"4. Kraken semantics + Host"| SEM
+    SUF -->|"5. Same scheme (known answers)"| SPEC
     SYMOUT -->|"6. Symbolic-executor soundness"| PROOFTERM
     SEM -->|"7. Block, callee, framing + wrapper proofs"| PROOFTERM
-    SPEC -->|"8. Byte-parser equivalence"| PROOFTERM
+    SPEC -->|"8. Byte model equals the specification"| PROOFTERM
     PROOFTERM -->|"9. Lean 4 kernel"| THM
     ASM -->|"10. Assembler + symbol localization"| ARCHIVE
-    ARCHIVE -->|"11. System linker (--no-relax)"| ELF
-    BIND -->|"12. Outer bindings FFI glue"| ELF
+    ARCHIVE -->|"11. Final link (--no-relax)"| ELF
+    BIND -->|"12. Binding code"| ELF
     ELF -->|"13. OS dynamic loader"| PROC
     PROC -->|"14. Executes on CPU"| EXEC
-    SEM -->|"15. Simulates ISA"| VENDOR
-    VENDOR -->|"16. Implements ISA"| EXEC
+    SEM -->|"15. Kraken matches the ISA"| VENDOR
+    VENDOR -->|"16. CPU implements the ISA"| EXEC
 
     linkStyle 0 stroke:#94a3b8,stroke-width:2.5px,color:#cbd5e1
-    linkStyle 1 stroke:#f87171,stroke-width:2.5px,color:#fca5a5
+    linkStyle 1 stroke:#fbbf24,stroke-width:2.5px,color:#fde68a
     linkStyle 2 stroke:#94a3b8,stroke-width:2.5px,color:#cbd5e1
-    linkStyle 3 stroke:#f87171,stroke-width:2.5px,color:#fca5a5
-    linkStyle 4 stroke:#4ade80,stroke-width:2.5px,color:#86efac
+    linkStyle 3 stroke:#fbbf24,stroke-width:2.5px,color:#fde68a
+    linkStyle 4 stroke:#fbbf24,stroke-width:2.5px,color:#fde68a
     linkStyle 5 stroke:#4ade80,stroke-width:2.5px,color:#86efac
     linkStyle 6 stroke:#4ade80,stroke-width:2.5px,color:#86efac
     linkStyle 7 stroke:#4ade80,stroke-width:2.5px,color:#86efac
-    linkStyle 8 stroke:#f87171,stroke-width:2.5px,color:#fca5a5
-    linkStyle 9 stroke:#f87171,stroke-width:2.5px,color:#fca5a5
-    linkStyle 10 stroke:#f87171,stroke-width:2.5px,color:#fca5a5
-    linkStyle 11 stroke:#f87171,stroke-width:2.5px,color:#fca5a5
-    linkStyle 12 stroke:#f87171,stroke-width:2.5px,color:#fca5a5
+    linkStyle 8 stroke:#fbbf24,stroke-width:2.5px,color:#fde68a
+    linkStyle 9 stroke:#fbbf24,stroke-width:2.5px,color:#fde68a
+    linkStyle 10 stroke:#fbbf24,stroke-width:2.5px,color:#fde68a
+    linkStyle 11 stroke:#fbbf24,stroke-width:2.5px,color:#fde68a
+    linkStyle 12 stroke:#fbbf24,stroke-width:2.5px,color:#fde68a
     linkStyle 13 stroke:#f87171,stroke-width:2.5px,color:#fca5a5
-    linkStyle 14 stroke:#f87171,stroke-width:2.5px,color:#fca5a5
+    linkStyle 14 stroke:#fbbf24,stroke-width:2.5px,color:#fde68a
     linkStyle 15 stroke:#f87171,stroke-width:2.5px,color:#fca5a5
           </pre>
         </div>
@@ -431,140 +434,140 @@ flowchart TD
       <div class="step-card" id="step-1" data-step="1" data-role="untrusted">
         <p class="step-title">1. <span class="role-untrusted"><code>rustc</code></span></p>
         <ul>
-          <li><strong>Why untrusted:</strong> Lean verifies the emitted core and wrapper assembly (<code>formal/lean_sig_asm/rustc/asm/{signatures,wrapper}-{x86_64,aarch64}.s</code>), not the Rust sources. A <code>rustc</code> miscompilation either breaks a Lean proof or is harmless under the proved specification. <code>formal/lean_sig_asm/rustc/build.sh --check</code> reproduces the assembly from the Rust in two fresh trees, and <code>rustc/SHA256SUMS</code> pins it.</li>
+          <li><strong>Why untrusted:</strong> The theorems are about <code>rustc</code>'s output, not about the Rust sources. Lean reads the pinned assembly <code>formal/Bridge/rustc/asm/{signatures,wrapper}-{x86_64,aarch64}.s</code>. <code>formal/Bridge/rustc/build.sh --check</code> rebuilds the assembly in two fresh trees and checks it against <code>formal/Bridge/rustc/SHA256SUMS</code>. <code>formal/Bridge/rustc/rust-toolchain.toml</code> pins the compiler, and <code>build.sh</code> pins the flags.</li>
         </ul>
       </div>
 
-      <div class="step-card" id="step-2" data-step="2" data-role="trusted">
-        <p class="step-title">2. <span class="role-trusted">Assembly parser</span></p>
+      <div class="step-card" id="step-2" data-step="2" data-role="checked">
+        <p class="step-title">2. <span class="role-checked">Assembly parser</span></p>
         <ul>
-          <li><strong>What we trust:</strong> <code>RustcIngest</code> (<code>formal/elf/RustcIngest/</code>) and Kraken's parsers (<code>Kraken/{X64,AArch64}/Parser/</code>, run through <code>implemented_by</code> an <code>unsafe</code> function) turn the four <code>.s</code> files into the 8 proved programs: the 6 core programs (<code>sphincs_verify</code>, <code>memcpy</code>, <code>memset</code>, <code>keccak_f</code>, <code>Hasher::update</code>, <code>Hasher::finalize</code>) and the 2 wrappers (<code>sphincs_verify_bool</code>, <code>sphincs_verify_checked</code>).</li>
+          <li><strong>What we trust:</strong> <code>RustcIngest</code> (<code>formal/Bridge/RustcIngest/</code>) and Kraken's parsers (<code>Kraken.X64.Parser</code>, <code>Kraken.AArch64.Parser</code>, which run through <code>implemented_by</code> an <code>unsafe</code> function) turn the <code>.s</code> text into the proved programs: the nine programs <code>sphincs_verify</code>, <code>wots_leaf</code>, <code>tree_fold</code>, <code>memcpy</code>, <code>memset</code>, <code>keccak_f</code>, <code>Hasher::update</code>, <code>Hasher::finalize</code> and <code>keccak256::hash</code>, and the two wrappers <code>sphincs_verify_bool</code> and <code>sphincs_verify_checked</code>.</li>
           <li><strong>Closing formally:</strong> 🙅 Verifying a text parser against informal GNU/LLVM assembly syntax is impractical.</li>
-          <li><strong>Closing with a refactor:</strong> 🔧🔧🔧 A decoder proved against a byte-level ISA semantics, with a theorem about the linked bytes, would turn arrows 2, 10 and 11 into untrusted steps for the 8 proved programs. Today no theorem uses the linked bytes.</li>
-          <li><strong>Hardening and testing:</strong> <code>formal/lean_sig_asm/rustc/ingest/faithful.sh</code> prints the 8 programs back with Kraken's printers, assembles them and <code>rustc</code>'s files with <code>clang</code>, and compares the objects function by function (<code>compare.py</code>); it trusts the printers, the assembler and <code>compare.py</code>, and does not compare the panic entries. <code>check-linked-elf-{x64,arm}</code> decodes a linked file and compares it with the programs: an executable check that no theorem uses.</li>
+          <li><strong>Closing with a refactor:</strong> 🔧🔧🔧 A proved decoder, with a theorem about the linked bytes, would turn arrows 2, 10 and 11 into untrusted steps for the proved programs. Today no theorem uses the ELF bytes.</li>
+          <li><strong>Hardening and testing:</strong> <code>formal/Proofs/lean_sig_asm/ingest/faithful.sh</code> prints each program back with Kraken's printers, assembles both texts with <code>clang</code>, and compares the objects function by function (<code>ingest/compare.py</code>). It trusts the printers, the assembler and <code>compare.py</code>, and does not compare the panic entries. <code>check-linked-elf-{x64,arm}</code> decodes a linked file and compares it with the programs: an executable check that no theorem uses.</li>
         </ul>
       </div>
 
       <div class="step-card" id="step-3" data-step="3" data-role="untrusted">
         <p class="step-title">3. <span class="role-untrusted">Symbolic executor</span></p>
         <ul>
-          <li><strong>Why untrusted:</strong> <code>sym_block</code> (<code>formal/elf/Elf/{X64,Arm}/Sym/Tactic.lean</code>) produces per-block summaries as an untrusted oracle. The kernel checks each step, and arrow 6 proves each symbolic rule sound against Kraken.</li>
+          <li><strong>Why untrusted:</strong> <code>sym_block</code> (<code>formal/Proofs/elf/Elf/{X64,Arm}/Sym/Tactic.lean</code>) runs the executor, compiled code, as an untrusted oracle that produces per-block summaries. The kernel checks each result, and arrow 6 proves each symbolic rule sound against Kraken.</li>
         </ul>
       </div>
 
-      <div class="step-card" id="step-4" data-step="4" data-role="trusted">
-        <p class="step-title">4. <span class="role-trusted">Kraken ISA and Host semantics</span></p>
+      <div class="step-card" id="step-4" data-step="4" data-role="checked">
+        <p class="step-title">4. <span class="role-checked">Kraken semantics and Host</span></p>
         <ul>
-          <li><strong>What we trust:</strong> Kraken's semantics (<code>Kraken/{X64,AArch64}/Semantics.lean</code>, <code>OmniSemantics.lean</code>) and the single-program <code>Host</code> (<code>Kraken/X64/WP/Host.lean</code>; <code>formal/elf/Elf/Arm/Host.lean</code> for AArch64) capture instruction fetch, registers, flags, memory and termination. The model has no page permissions or faults: <code>require_read_access</code> and <code>require_write_access</code> continue without a condition (<code>Kraken/{X64,AArch64}/OmniSemantics.lean</code>).</li>
+          <li><strong>What we trust:</strong> Kraken's semantics (<code>step1</code>, <code>Kraken/{X64,AArch64}/Semantics.lean</code>) and the <code>Host</code> model (<code>Kraken/X64/WP/Host.lean</code>; for AArch64, its transcription <code>formal/Bridge/Elf/Arm/Host.lean</code>) define instruction fetch, registers, flags, memory and termination. The model has no page permissions or faults: <code>require_read_access</code> and <code>require_write_access</code> continue without a condition (<code>Kraken/{X64,AArch64}/OmniSemantics.lean</code>). The lakefiles pin Kraken to a commit on the personal fork <code>kevaundray/kraken</code>, not merged upstream.</li>
           <li><strong>Closing formally:</strong> 🔧🔧🔧 Given reliable byte-level Lean ISA specifications, prove a single-step simulation from <code>step1</code> to them. A translated specification keeps its source and translator in the TCB.</li>
-          <li><strong>Hardening and testing:</strong> x86-64: <code>diff_kraken_cpu.py</code> and <code>diff_callees_cpu.py</code> compare Kraken with the CPU under <code>ptrace</code> instruction by instruction, and <code>fuzz_kraken_x64.py</code> runs single instructions on the CPU. AArch64: <code>lockstep-arm.sh</code> compares Kraken with the Unicorn emulator instruction by instruction; nothing runs the AArch64 code on AArch64 hardware. Each run fails unless the sites or forms it does not execute are exactly its list in <code>formal/lean_sig_asm/run/sites/</code>. <code>kraken-tests.sh</code> builds Kraken's own tests at the pin, which is a commit on a personal fork.</li>
+          <li><strong>Hardening and testing:</strong> x86-64: <code>run/diff_kraken_cpu.py</code> and <code>run/diff_callees_cpu.py</code> compare Kraken with the CPU under <code>ptrace</code>, instruction by instruction (PC, the 16 general registers, the status flags that Kraken defines), and <code>run/fuzz_kraken_x64.py</code> runs single instructions on the CPU. AArch64: <code>run/lockstep-arm.sh</code> compares Kraken with the Unicorn emulator, instruction by instruction (PC, <code>X0</code> to <code>X30</code>, <code>SP</code>, <code>NZCV</code>); nothing runs the AArch64 code on AArch64 hardware. Each run fails unless the sites or forms it does not execute are exactly its list in <code>formal/Proofs/lean_sig_asm/run/sites/</code>. <code>run/kraken-tests.sh</code> builds Kraken's own tests at the pinned commit.</li>
         </ul>
       </div>
 
-      <div class="step-card" id="step-5" data-step="5" data-role="proved">
-        <p class="step-title">5. <span class="role-proved">Permutation instantiated with Keccak-f[1600]</span></p>
+      <div class="step-card" id="step-5" data-step="5" data-role="checked">
+        <p class="step-title">5. <span class="role-checked">Same scheme as the scheme repository</span></p>
         <ul>
-          <li><strong>Verification reference:</strong> <code>Sphincs.LeanSphincsStronglyUnforgeable</code> (<code>formal/Statement/LeanSphincs.lean</code>, proved by <code>Sphincs.leanSphincsStronglyUnforgeable</code> in <code>formal/lean_sphincs</code>) states strong unforgeability in the random-permutation model for the scheme whose keys, messages and signatures are bytes (<code>32 B</code>, <code>32 B</code>, <code>7740 B</code>). <code>Sphincs.verifyWithKeccak</code>, the function that the machine-code theorems name, is that scheme's <code>verify</code> with the permutation set to <code>LeanVM.Semantics.keccakF1600</code>, by definition. No byte-level lift is necessary. The two results are fields of different records (<code>formal/Statement/Theorems.lean</code> and <code>SphincsAsm.Statement.{X64,Arm}.Theorems</code>); no theorem combines them.</li>
-          <li><strong>Spec intent outside software TCB:</strong> Agreement with informal prose (FIPS 205, FIPS 202, the wire format) and the model of Keccak-f[1600] as a random permutation are outside the proofs.</li>
-          <li><strong>Hardening and testing:</strong> <code>formal/lean_sig_asm/Native/Keccak/Kat.lean</code> proves Keccak-256 known answers with <code>decide +kernel</code>, and <code>check-sphincs-bytes-kat</code> checks the 23 fixed-size EthLib and <code>known_answer.hex</code> vectors against <code>Sphincs.verifyWithKeccak ⟨pk⟩ ⟨msg⟩ ⟨sig⟩</code>.</li>
+          <li><strong>What we trust:</strong> The scheme repository <code>ethereum/lean-sphincs</code>, at commit <code>d06a1ad</code>, holds the specification and its strong unforgeability (SUF-CMA) theorems (<code>formal/Statements/Security.lean</code> there). In leanVM the scheme's security is out of scope: leanSPHINCS is only its verifier, <code>Sphincs.verify</code> (<code>formal/Spec/Schemes/LeanSphincs.lean</code>), the function that the machine-code theorems name. <code>Sphincs.verify</code> is a trusted specification. No theorem connects it with the scheme repository's definitions.</li>
+          <li><strong>Closing formally:</strong> 🔧🔧 A Lean theorem that the two definitions are equal, with the scheme repository as a dependency.</li>
+          <li><strong>Hardening and testing:</strong> <code>crates/lean_sphincs/src/reference.rs</code> checks the Rust crate against <code>reference.hex</code>, the known answers of the scheme repository at <code>d06a1ad</code> (37 cases, 10 accepted). <code>check-sphincs-bytes-kat</code> evaluates <code>Sphincs.verify ⟨pk⟩ ⟨msg⟩ ⟨sig⟩</code> on the crate's <code>known_answer.hex</code> and <code>known_answer_rejects.hex</code>. <code>formal/Proofs/lean_sig_asm/Native/Keccak/Kat.lean</code> proves Keccak-256 known answers with <code>decide +kernel</code>.</li>
         </ul>
       </div>
 
       <div class="step-card" id="step-6" data-step="6" data-role="proved">
         <p class="step-title">6. <span class="role-proved">Symbolic-executor soundness</span></p>
         <ul>
-          <li><strong>Verification reference:</strong> <code>stepOp_ok</code> and <code>exec_sound</code> (<code>formal/elf/Elf/X64/Sym/Sound.lean</code>, <code>formal/elf/Elf/Arm/Sym/Sound.lean</code>) prove each symbolic instruction rule sound against Kraken's <code>step1</code>.</li>
+          <li><strong>Verification reference:</strong> <code>stepOp_ok</code> and <code>exec_sound</code> (<code>formal/Proofs/elf/Elf/X64/Sym/Sound.lean</code>, <code>formal/Proofs/elf/Elf/Arm/Sym/Sound.lean</code>) prove each symbolic instruction rule sound against Kraken's <code>step1</code>.</li>
         </ul>
       </div>
 
       <div class="step-card" id="step-7" data-step="7" data-role="proved">
         <p class="step-title">7. <span class="role-proved">Block, callee, framing, and wrapper proofs</span></p>
         <ul>
-          <li><strong>Verification reference:</strong> <code>SphincsAsm.{X64,Arm}.theorems_hold</code> (<code>formal/lean_sig_asm/SphincsAsm/{X64,Arm}.lean</code>) compose the blocks, the five callees, memory framing (<code>Elf.MemMono</code>, <code>Elf.{X64,Arm}.Frame</code>) and the two wrappers on Kraken's <code>Host</code>, <code>Placed</code> and <code>step1</code>. <code>verifyConfined_iff_verifyCorrect</code> proves the confined and full-memory statements equivalent. The AArch64 theorems assume <code>RetOutside</code>: <code>X30</code> is at no directive of the proved functions that the call runs, so the conclusion describes a state after the return. <code>linkedElfVerifyConfined mode</code> is a layout instance: it holds on the <code>Host</code> built from any layout that <code>verify{X64,Arm}Elf</code> accepts, at <code>loadBias = 0</code>, and its proof does not use the ELF bytes. <code>SphincsAsm.Witness.{X64,Arm}.hypotheses_hold_together</code> shows the hypotheses hold together on a real library's layout.</li>
+          <li><strong>Verification reference:</strong> <code>SphincsAsm.{X64,Arm}.theorems_hold</code> (<code>formal/Proofs/lean_sig_asm/SphincsAsm/{X64,Arm}.lean</code>) prove the records <code>SphincsAsm.Statement.{X64,Arm}.Theorems</code> (<code>formal/Bridge/SphincsAsm/Statement/{X64,Arm}.lean</code>). They compose the blocks, the eight callees of <code>sphincs_verify</code>, memory framing (<code>Elf.MemMono</code>, <code>Elf.{X64,Arm}.Frame</code>) and the two wrappers on Kraken's <code>Host</code>, <code>Placed</code> and <code>step1</code>. <code>verifyConfined_iff_verifyCorrect</code> proves the confined and full-memory statements equivalent. The AArch64 theorems assume <code>RetOutside</code>: <code>X30</code> is at no directive of the proved functions that the call runs, so the conclusion describes a state after the return. Issue <a href="https://github.com/leanEthereum/leanVM/issues/1187" target="_blank" rel="noopener">#1187</a> tracks stating the return in the conclusion. <code>SphincsAsm.{X64,Arm}.linkedElfVerifyConfined</code> is a layout instance: it holds on the <code>Host</code> built from any layout that <code>verify{X64,Arm}Elf</code> accepts, at <code>loadBias = 0</code>, and its proof does not use the ELF bytes. <code>SphincsAsm.Witness.{X64,Arm}.hypotheses_hold_together</code> shows that the hypotheses hold together on the layout of one real linked library.</li>
         </ul>
       </div>
 
       <div class="step-card" id="step-8" data-step="8" data-role="proved">
-        <p class="step-title">8. <span class="role-proved">Byte-parser equivalence</span></p>
+        <p class="step-title">8. <span class="role-proved">Byte model equals the specification</span></p>
         <ul>
-          <li><strong>Verification reference:</strong> <code>NativeRustc.Sphincs.verify_decode_bytes</code> (<code>formal/lean_sig_asm/NativeRustc/Sphincs/Verify.lean</code>) proves that the Rust model of <code>sphincs_verify</code> on byte buffers is <code>verifyFieldsWithKeccak</code> of the decoded inputs, and <code>Native.SphincsVerifier.verifyWithKeccak_mk</code> (<code>formal/lean_sig_asm/Native/Sphincs/Fields.lean</code>) proves that this is <code>Sphincs.verifyWithKeccak</code> of the bytes. The specification takes bytes, so the proofs need no decoder injectivity.</li>
-          <li><strong>Hardening and testing:</strong> <code>bindings/rust/tests/sphincs_stress.rs</code> checks Rust <code>from_bytes</code> and <code>to_bytes</code> round trips.</li>
+          <li><strong>Verification reference:</strong> <code>NativeRustc.Sphincs.sphincsVerifyBytes_eq_verify</code> (<code>formal/Proofs/lean_sig_asm/NativeRustc/Sphincs/Verify.lean</code>) proves that the Rust model of <code>sphincs_verify</code> on raw byte buffers, <code>sphincsVerifyBytes</code>, equals <code>Sphincs.verify ⟨pk⟩ ⟨msg⟩ ⟨sig⟩</code> for every 40-byte key, 40-byte message and 6772-byte signature. The theorems take the inputs as the byte types of <code>formal/Spec/Schemes/LeanSphincs.lean</code>.</li>
+          <li><strong>Hardening and testing:</strong> <code>check-sphincs-bytes-kat</code> evaluates <code>sphincsVerifyBytes</code> and <code>Sphincs.verify</code> on the same vectors. <code>bindings/rust/tests/sphincs_stress.rs</code> compares the proved assembly on Linux with the Rust verifier of <code>lean_sphincs</code>.</li>
         </ul>
       </div>
 
-      <div class="step-card" id="step-9" data-step="9" data-role="trusted">
-        <p class="step-title">9. <span class="role-trusted">Lean 4 kernel</span></p>
+      <div class="step-card" id="step-9" data-step="9" data-role="checked">
+        <p class="step-title">9. <span class="role-checked">Lean 4 kernel</span></p>
         <ul>
-          <li><strong>What we trust:</strong> The Lean 4 kernel checks proof terms soundly under <code>propext</code>, <code>Classical.choice</code> and <code>Quot.sound</code>.</li>
+          <li><strong>What we trust:</strong> The Lean 4 kernel checks proof terms soundly under <code>propext</code>, <code>Classical.choice</code> and <code>Quot.sound</code>. The linked-ELF checkers, <code>check-sphincs-bytes-kat</code> and the replay's program are compiled Lean, so the Lean compiler and runtime are trusted for them.</li>
           <li><strong>Closing formally:</strong> Irreducible: the kernel is the floor. Independent kernels (Lean's <a href="https://lean-lang.org/doc/reference/latest/ValidatingProofs/#validating-comparator" target="_blank" rel="noopener"><code>comparator</code></a>) can cross-check a release.</li>
-          <li><strong>Hardening and testing:</strong> <code>#guard_msgs</code> on <code>#print axioms</code> and the workflow's axiom footprint step pin the end theorems to the three axioms. <code>formal/tools/kernel-replay.sh</code> replays every module of <code>formal/elf</code> and <code>formal/lean_sig_asm</code>, and of their Kraken closure, through <code>leanchecker</code>, in <code>check-all.sh</code> and in <code>lean.yml</code>'s nightly and manual runs, not on a pull request. <code>escape-scan.py</code> rejects the text of known escapes, but a text scan cannot rule out a kernel skip built at elaboration time; the replay is the check that does. <code>statement-scan.py</code> checks that the statement files import no proof and that <code>.github/CODEOWNERS</code> names their owners.</li>
+          <li><strong>Hardening and testing:</strong> <code>#guard_msgs</code> on <code>#print axioms</code> in <code>SphincsAsm/{X64,Arm}.lean</code> and the axiom footprint step of <code>sig-asm-proofs.yml</code> pin the end theorems to the three axioms. <code>formal/tools/kernel-replay.sh</code> adds every declaration of <code>formal/Bridge</code>, <code>formal/Proofs/elf</code> and <code>formal/Proofs/lean_sig_asm</code>, and of their Kraken import closure, again through the kernel (program <code>formal/tools/KernelReplay.lean</code>). It runs in <code>check-all.sh</code> and in <code>lean.yml</code>'s nightly and manual runs, not on a pull request and not in a release. Nothing replays Mathlib or the other dependencies. <code>escape-scan.py</code> and <code>lakefile-scan.py</code> reject the text of known escapes, but a text scan cannot rule out a kernel skip built at elaboration time; the replay is the check that does. <code>statement-scan.py</code> checks that the statement files import no proof and that <code>.github/CODEOWNERS</code> covers them.</li>
         </ul>
       </div>
 
-      <div class="step-card" id="step-10" data-step="10" data-role="trusted">
-        <p class="step-title">10. <span class="role-trusted">Assembler and symbol localization</span></p>
+      <div class="step-card" id="step-10" data-step="10" data-role="checked">
+        <p class="step-title">10. <span class="role-checked">Assembler and symbol localization</span></p>
         <ul>
-          <li><strong>What we trust:</strong> <code>clang -c -Wa,-mrelax-relocations=no</code>, <code>llvm-objcopy</code> and <code>llvm-ar</code> (<code>bindings/proved_sphincs/build.rs</code>) encode the <code>.s</code> files into machine bytes, localize the internal symbols, and hide the renamed entries <code>__leanvm_proved_sphincs_verify*</code>.</li>
+          <li><strong>What we trust:</strong> <code>clang -c</code> (with <code>-Wa,-mrelax-relocations=no</code> on x86-64), <code>llvm-objcopy</code> and <code>llvm-ar</code> (<code>bindings/proved_sphincs/build.rs</code>) encode the <code>.s</code> files into machine bytes, localize the internal symbols, and hide the renamed entries <code>__leanvm_proved_sphincs_verify*</code>. The build environment does not pin these tools.</li>
           <li><strong>Closing formally:</strong> 🙅 Verifying <code>clang</code>, <code>llvm-objcopy</code> and <code>llvm-ar</code> is impractical.</li>
           <li><strong>Closing with a refactor:</strong> 🔧🔧🔧 The same proved decoder as arrow 2.</li>
           <li><strong>Hardening and testing:</strong> <code>build.rs</code> checks <code>SHA256SUMS</code> before it assembles. <code>check-linked-elf-{x64,arm}</code> checks the decoded bytes, the hidden <code>.dynsym</code> entries and the GOT relocations of a linked file.</li>
         </ul>
       </div>
 
-      <div class="step-card" id="step-11" data-step="11" data-role="trusted">
-        <p class="step-title">11. <span class="role-trusted">System linker (<code>--no-relax</code>)</span></p>
+      <div class="step-card" id="step-11" data-step="11" data-role="checked">
+        <p class="step-title">11. <span class="role-checked">Final link (<code>--no-relax</code>)</span></p>
         <ul>
-          <li><strong>What we trust:</strong> <code>ld</code> or <code>lld</code> keeps the proved bytes, resolves calls to local targets, maps <code>.rodata</code> read-only, keeps <code>PT_GNU_STACK</code> non-executable, and places the x86-64 GOT slots under <code>PT_GNU_RELRO</code>. Without <code>-Wl,--no-relax</code>, GNU <code>ld</code> rewrites the x86-64 <code>mov sym@GOTPCREL(%rip)</code> loads to <code>lea</code>, and <code>lld</code> rewrites AArch64 <code>adrp; add</code> pairs to <code>nop; adr</code>; Zig rejects the flag.</li>
+          <li><strong>What we trust:</strong> <code>ld</code> or <code>lld</code> keeps the proved bytes, resolves calls to local targets, maps <code>.rodata</code> read-only, keeps <code>PT_GNU_STACK</code> non-executable, and places the x86-64 GOT slots under <code>PT_GNU_RELRO</code>. The build scripts of <code>native</code>, <code>python</code> and <code>node</code> link every Linux shared library with <code>-Wl,--no-relax</code>. Without it, GNU <code>ld</code> rewrites the x86-64 <code>mov sym@GOTPCREL(%rip)</code> loads to <code>lea</code>, and <code>lld</code> rewrites AArch64 <code>adrp</code> and <code>add</code> pairs to <code>nop</code> and <code>adr</code>. Zig's linker rejects the flag.</li>
           <li><strong>Closing formally:</strong> 🙅 Verifying <code>ld</code> or <code>lld</code> is impractical.</li>
           <li><strong>Closing with a refactor:</strong> 🔧🔧🔧 The same proved decoder as arrow 2, or a proof of the relaxed forms.</li>
-          <li><strong>Hardening and testing:</strong> The release workflow checks every Linux artifact that holds the proved code with the strict checker before it publishes, except the Java and .NET AArch64 library, which Zig links and which is checked with <code>--allow-aarch64-adrp-relax</code>: the proofs do not cover an accepted relaxed file. The checker also rejects a second copy of a proved entry, requires a call from outside the proved code to each selected wrapper (a check that the call exists, not that it runs), and checks AArch64 segments at 64 KiB pages. Open: a plain <code>go build</code> with GNU <code>ld</code> on x86-64, Zig with <code>lld</code> on AArch64, and a Rust crate that depends on <code>lean-pq</code> without the flag. Tests: <code>BinaryTest</code> theorems, <code>run/test-check-linked-elf-lean.py</code>, <code>run/fuzz-elf-decoders.py</code>.</li>
+          <li><strong>Hardening and testing:</strong> Before it publishes, <code>bindings-release.yml</code> runs the strict checker on every Linux artifact that holds the proved code, except the Java and .NET AArch64 <code>liblean_pq_native.so</code> (issue <a href="https://github.com/leanEthereum/leanVM/issues/1217" target="_blank" rel="noopener">#1217</a>). Zig links that library through <code>cargo-zigbuild</code>, and the release checks it with <code>--allow-aarch64-adrp-relax</code>: the theorems do not cover an accepted relaxed file. The checker also rejects a second copy of a proved entry, requires a call from outside the proved code to each selected wrapper (a check that the call exists, not that it runs), and checks AArch64 segments at 64 KiB pages. Open: a plain <code>go build</code> with GNU <code>ld</code> on x86-64, Zig with <code>lld</code> on AArch64, and a Rust crate that depends on <code>lean-pq</code> without the flag. A program that you link is checked only if you run the checker on it. Tests: <code>formal/Proofs/elf/Elf/{X64,Arm}/BinaryTest.lean</code>, <code>run/test-check-linked-elf-lean.py</code>, <code>run/fuzz-elf-decoders.py</code>.</li>
         </ul>
       </div>
 
-      <div class="step-card" id="step-12" data-step="12" data-role="trusted">
-        <p class="step-title">12. <span class="role-trusted">Outer bindings FFI glue</span></p>
+      <div class="step-card" id="step-12" data-step="12" data-role="checked">
+        <p class="step-title">12. <span class="role-checked">Binding code</span></p>
         <ul>
-          <li><strong>What we trust:</strong> The wrappers <code>sphincs_verify_bool</code> and <code>sphincs_verify_checked</code> are proved. The shell around them is trusted: <code>bindings/proved_sphincs/src/lib.rs</code>, <code>bindings/native/src/lib.rs</code>, and each language's FFI layer.</li>
-          <li><strong>Closing formally:</strong> 🔧 Verify the remaining Rust glue; the Go, Python, Node.js, JVM and .NET runtimes stay outside Lean.</li>
+          <li><strong>What we trust:</strong> The wrappers <code>sphincs_verify_bool</code> and <code>sphincs_verify_checked</code> are proved. The code around them is trusted: <code>proved_sphincs::{verify_bytes,verify_raw}</code> (<code>bindings/proved_sphincs/src/lib.rs</code>), <code>lpq_sphincs_verify</code> (<code>bindings/native/src/lib.rs</code>), and the Python, Node.js, Java, .NET, Go, Zig and Nim bindings.</li>
+          <li><strong>Closing formally:</strong> 🔧 Verify the remaining Rust glue; the language runtimes stay outside Lean.</li>
           <li><strong>Hardening and testing:</strong> Each binding's tests. <code>run/assert-proved-entry.sh</code> checks that one run of a binary enters a proved wrapper, on the binaries that the workflows run.</li>
         </ul>
       </div>
 
-      <div class="step-card" id="step-13" data-step="13" data-role="trusted">
-        <p class="step-title">13. <span class="role-trusted">OS dynamic loader</span></p>
+      <div class="step-card" id="step-13" data-step="13" data-role="checked">
+        <p class="step-title">13. <span class="role-checked">OS dynamic loader</span></p>
         <ul>
-          <li><strong>What we trust:</strong> Linux <code>ld.so</code> and the kernel map the segments with their permissions, apply one load bias, fill the x86-64 GOT slots before entry, and the caller supplies a readable and writable stack of <code>22,320</code> bytes on x86-64 (plus the return address) and <code>22,208</code> bytes on AArch64 for the wrappers.</li>
+          <li><strong>What we trust:</strong> Linux <code>ld.so</code> and the kernel map the segments with their permissions, apply one load bias, and fill the x86-64 GOT slots before entry. The caller supplies a readable and writable stack of <code>wrapperStackSize</code> bytes for the wrappers: <code>20,048</code> on x86-64 (plus the 8-byte return address) and <code>19,904</code> on AArch64.</li>
           <li><strong>Closing formally:</strong> 🙅 Formalizing <code>ld.so</code> and virtual memory is impractical here.</li>
           <li><strong>Closing with a refactor:</strong> 🔧 A static link with no GOT relocations removes <code>ld.so</code> from this path, not the kernel's page mapping.</li>
-          <li><strong>Hardening and testing:</strong> The theorems hold at <code>loadBias = 0</code>. <code>run/capture_live_snapshot.py</code> records a live process's load bias, GOT values and entry registers, and <code>run/elf_witness.py</code> has the kernel check the fields <code>verifyCorrect</code> and <code>verifyConfined</code> of <code>theorems_hold</code> on a <code>Host</code> at those addresses, for the native library and a Go caller in CI. <code>run/check-stack-budget.py</code> checks the bindings' copies of the stack budget against the Lean values.</li>
+          <li><strong>Hardening and testing:</strong> The theorems hold at <code>loadBias = 0</code>. On x86-64, <code>run/capture_live_snapshot.py</code> records a live process's load bias, registers and GOT values under <code>gdb</code>, and <code>run/elf_witness.py</code> has the kernel check the fields <code>verifyCorrect</code> and <code>verifyConfined</code> of <code>theorems_hold</code> on a <code>Host</code> at those addresses, for the native library and a Go caller in CI. On AArch64 the witness runs on a static ELF with the known answer and edge layouts. <code>run/check-stack-budget.py</code> checks the bindings' copies of the stack budget against the Lean values.</li>
         </ul>
       </div>
 
       <div class="step-card" id="step-14" data-step="14" data-role="trusted">
         <p class="step-title">14. <span class="role-trusted">Executes on CPU</span></p>
         <ul>
-          <li><strong>What we trust:</strong> Execution is sequential, in 64-bit user mode: no other thread writes the inputs, the stack or the GOT during the call; a signal leaves the x86-64 red zone (the leaf <code>keccak_f</code> stores down to <code>-128(%rsp)</code>) and the AArch64 frame below <code>x29</code> alone; the caller does not keep state in AArch64 <code>x18</code>, which the code writes; no BTI trap or linker veneer.</li>
+          <li><strong>What we trust:</strong> Execution is sequential: no other thread or signal handler writes the frame, the inputs or the GOT during the call. A signal leaves the x86-64 red zone (the leaf <code>keccak_f</code> stores down to <code>-128(%rsp)</code>) and the AArch64 frame below <code>x29</code> alone. The caller does not keep state in AArch64 <code>x18</code>, which the code writes. The proved code has no <code>bti c</code> landing pads, so a platform that enforces BTI traps an indirect call into it.</li>
           <li><strong>Closing formally:</strong> 🙅 Formalizing a preemptive OS and a concurrent runtime is impractical here.</li>
           <li><strong>Closing with a refactor:</strong> 🔧 Emit AArch64 <code>bti c</code> landing pads, and copy inputs into memory that no other thread can write.</li>
-          <li><strong>Hardening and testing:</strong> <code>run/diff_kraken_cpu.py</code> runs the linked library with a guarded stack and read-only input buffers between guard pages. <code>check-linked-elf-{x64,arm}</code> checks that the code is not writable and the stack not executable.</li>
+          <li><strong>Hardening and testing:</strong> <code>run/diff_kraken_cpu.py</code> runs the linked library with a guarded stack and read-only input buffers between guard pages. <code>check-linked-elf-{x64,arm}</code> checks that the code is not writable and the stack not executable, and compares each branch target in the proved code with the address of its label, which catches an AArch64 linker veneer.</li>
         </ul>
       </div>
 
-      <div class="step-card" id="step-15" data-step="15" data-role="trusted">
-        <p class="step-title">15. <span class="role-trusted">Kraken simulates vendor ISA</span></p>
+      <div class="step-card" id="step-15" data-step="15" data-role="checked">
+        <p class="step-title">15. <span class="role-checked">Kraken matches the vendor ISA</span></p>
         <ul>
-          <li><strong>What we trust:</strong> On the operations of the 8 proved programs, Kraken's <code>step1</code> agrees with the vendor ISA specification (Intel SDM and AMD APM; Arm ARM), and no step that Kraken allows traps on hardware.</li>
+          <li><strong>What we trust:</strong> On the operations of the proved programs, Kraken's <code>step1</code> agrees with the vendor ISA specification (Intel SDM and AMD APM; Arm ARM), and the loads and stores that Kraken allows succeed on hardware. One known difference: Kraken's x86-64 <code>ret</code> jumps to any 64-bit value at <code>rsp</code>, but a processor faults on a non-canonical one (<a href="https://github.com/AeneasVerif/kraken/issues/301" target="_blank" rel="noopener">AeneasVerif/kraken#301</a>). A return address that a <code>call</code> pushes is canonical.</li>
           <li><strong>Closing formally:</strong> 🔧🔧🔧 Given reliable formal ISA specifications, prove single-step refinement of Kraken's semantics of these operations against them.</li>
-          <li><strong>Hardening and testing:</strong> x86-64: the CPU locksteps and the single-instruction fuzzer of arrow 4, each held to its committed coverage list. AArch64: the lockstep against the Unicorn emulator; no comparison with AArch64 hardware.</li>
+          <li><strong>Hardening and testing:</strong> x86-64: the CPU comparisons and the single-instruction fuzzer of arrow 4, each held to its committed coverage list. AArch64: the lockstep against the Unicorn emulator; no comparison with AArch64 hardware.</li>
         </ul>
       </div>
 
       <div class="step-card" id="step-16" data-step="16" data-role="trusted">
         <p class="step-title">16. <span class="role-trusted">Physical silicon implements vendor ISA</span></p>
         <ul>
-          <li><strong>What we trust:</strong> x86-64 and AArch64 processors implement their ISA specifications without errata or transient faults.</li>
+          <li><strong>What we trust:</strong> x86-64 and AArch64 processors implement their ISA specifications without errata or faults.</li>
           <li><strong>Closing formally:</strong> Irreducible today: commercial silicon is closed and unverified.</li>
-          <li><strong>Hardening and testing:</strong> The x86-64 locksteps and fuzzer vectors run on physical x86-64 processors. Nothing runs the AArch64 checks on AArch64 hardware.</li>
+          <li><strong>Hardening and testing:</strong> The x86-64 comparisons and fuzzer vectors run on physical x86-64 processors. Nothing runs the AArch64 checks on AArch64 hardware.</li>
         </ul>
       </div>
     </div>
@@ -833,7 +836,7 @@ flowchart TD
         if (!n) {
           const nd = t.closest && t.closest('g.node');
           if (nd && nd.id) {
-            const nid = nd.id.replace(/^flowchart-/, '').replace(/-\d+$/, '');
+            const nid = nd.id.replace(/^.*flowchart-/, '').replace(/-\d+$/, '');
             const arr = nodeArrows[nid];
             if (arr) {
               const pos = arr.indexOf(activeStep);
