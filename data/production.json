@@ -1,0 +1,54 @@
+{
+  "id": "production",
+  "title": "A client that calls the verifier",
+  "consumer": {
+    "name": "Nethermind",
+    "kind": "Ethereum execution client",
+    "repo": "NethermindEth/nethermind",
+    "commit": "2cf590ac354f9c68f0ef35fdff36be7f391f7dc3",
+    "pr": "https://github.com/NethermindEth/nethermind/pull/16461",
+    "date": "2026-12-16",
+    "what": "The EIP-8141 LEANSPHINCS_VERIFIER precompile checks leanSPHINCS signatures with LeanPq.SphincsVerify from the NuGet package Ethereum.LeanPq, active only under the Eip8141Prototype fork, which no network schedules."
+  },
+  "dependency": {
+    "channel": "NuGet",
+    "package": "Ethereum.LeanPq",
+    "version": "0.23.0-beta.3",
+    "url": "https://www.nuget.org/packages/Ethereum.LeanPq/0.23.0-beta.3",
+    "nupkgSha256": "6d209d304bdfab95077ae9b1c426df9b25fea86bb1f37159f6491e391b8cd943",
+    "tag": "bindings-v0.23.0-beta.3",
+    "commit": "c61a17c4349fc810cb3715cf6d7ae71a871da365",
+    "run": 48436704050
+  },
+  "artifact": {
+    "platform": "linux-x64",
+    "path": "runtimes/linux-x64/native/liblean_pq_native.so",
+    "sha256": "b3869a9a390bb2eb1fdf01f67bcc3225bc6981b52cc71aaa3dae67e17a22d477",
+    "symbol": "lpq_sphincs_verify",
+    "note": "The NuGet file holds this library, and the .NET package job's log prints the same hash. At this tag lpq_sphincs_verify calls proved_sphincs::verify_raw, but the release run has no linked-ELF checker job, so this library was not checked against the proof."
+  },
+  "stages": [
+    {"stage": "manifest", "status": "yes", "evidence": "Nethermind pins Ethereum.LeanPq 0.23.0-beta.3, and its Nix hash is the hash of the file on nuget.org."},
+    {"stage": "tested", "status": "yes", "evidence": "Nethermind.Core.Test, which holds LeanPqSphincsVerifierTests, passed on ubuntu-latest x64 at the merge commit. The log gives totals only, not the result of each test."},
+    {"stage": "distributed", "status": "no", "evidence": "Nethermind 2.3.0 (2026-12-02) predates the merge. The precompile runs only under a prototype fork."}
+  ],
+  "refs": [
+    {"repo": "NethermindEth/nethermind", "commit": "2cf590ac354f9c68f0ef35fdff36be7f391f7dc3", "path": "Directory.Packages.props", "match": "<PackageVersion Include=\"Ethereum.LeanPq\" Version=\"0.23.0-beta.3\" />", "stage": "manifest"},
+    {"repo": "NethermindEth/nethermind", "commit": "2cf590ac354f9c68f0ef35fdff36be7f391f7dc3", "path": "src/Nethermind/Nethermind.Crypto/Nethermind.Crypto.csproj", "match": "<PackageReference Include=\"Ethereum.LeanPq\" />", "stage": "manifest"},
+    {"repo": "NethermindEth/nethermind", "commit": "2cf590ac354f9c68f0ef35fdff36be7f391f7dc3", "path": "nix/nuget-deps.json", "match": "\"hash\": \"sha256-bSCdMEvfq5UHeumxxCbfmyX+qGux83FZ9kkeORuM2UM=\"", "stage": "manifest"},
+    {"repo": "NethermindEth/nethermind", "commit": "2cf590ac354f9c68f0ef35fdff36be7f391f7dc3", "path": "src/Nethermind/Nethermind.Runner/packages.lock.json", "match": "\"resolved\": \"0.23.0-beta.3\"", "stage": "manifest"},
+    {"repo": "NethermindEth/nethermind", "commit": "2cf590ac354f9c68f0ef35fdff36be7f391f7dc3", "path": "src/Nethermind/Nethermind.Crypto/LeanPqSphincsVerifier.std.cs", "match": "return LeanPq.SphincsVerify(publicKey, message, signature);", "stage": "call"},
+    {"repo": "NethermindEth/nethermind", "commit": "2cf590ac354f9c68f0ef35fdff36be7f391f7dc3", "path": "src/Nethermind/Nethermind.Evm.Precompiles/LeanSphincsProtocolVerifier.std.cs", "match": "DefaultVerifier => LeanPqSphincsVerifier.Instance;", "stage": "call"},
+    {"repo": "NethermindEth/nethermind", "commit": "2cf590ac354f9c68f0ef35fdff36be7f391f7dc3", "path": "src/Nethermind/Nethermind.Specs/Forks/Eip8141Prototype.cs", "match": "Not scheduled on any network", "stage": "distributed"},
+    {"repo": "NethermindEth/nethermind", "commit": "2cf590ac354f9c68f0ef35fdff36be7f391f7dc3", "path": "src/Nethermind/Nethermind.Core.Test/Crypto/LeanPqSphincsVerifierTests.cs", "match": "public void Verify_UpstreamVector_Holds()", "stage": "tested"},
+    {"repo": "leanEthereum/leanVM", "commit": "c61a17c4349fc810cb3715cf6d7ae71a871da365", "path": "bindings/native/src/lib.rs", "match": "proved_sphincs::verify_raw(", "stage": "artifact"},
+    {"repo": "leanEthereum/leanVM", "commit": "c61a17c4349fc810cb3715cf6d7ae71a871da365", "path": ".github/workflows/bindings-release.yml", "match": "Check the package's Linux libraries are the checked ones", "stage": "artifact"}
+  ],
+  "jobs": [
+    {"repo": "NethermindEth/nethermind", "name": "Run Nethermind.Core.Test", "url": "https://github.com/NethermindEth/nethermind/actions/runs/49813068825/job/153501959837", "stage": "tested"},
+    {"repo": "leanEthereum/leanVM", "name": "Java native / linux-x86_64", "url": "https://github.com/leanEthereum/leanVM/actions/runs/48436704050/job/148777527694", "stage": "artifact"},
+    {"repo": "leanEthereum/leanVM", "name": ".NET package", "url": "https://github.com/leanEthereum/leanVM/actions/runs/48436704050/job/148785381298", "stage": "artifact"},
+    {"repo": "leanEthereum/leanVM", "name": ".NET consumer / ubuntu-latest", "url": "https://github.com/leanEthereum/leanVM/actions/runs/48436704050/job/148785654278", "stage": "artifact"},
+    {"repo": "leanEthereum/leanVM", "name": "Publish to NuGet", "url": "https://github.com/leanEthereum/leanVM/actions/runs/48436704050/job/148786345030", "stage": "artifact"}
+  ]
+}

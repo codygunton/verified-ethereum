@@ -3,8 +3,8 @@
 import site from "../data/site.json";
 import sig from "../data/signatures.json";
 import ver from "../data/verifier.json";
-import rel from "../data/releases/bindings-v0.25.0.json";
 import gen from "../generated.json";
+const rel = gen.release;
 
 export {site, sig, ver, rel, gen};
 
@@ -36,7 +36,7 @@ export function viewOf(packageId, platformId, scheme) {
   return {scheme, package: pkg.id, platform: plat.id, arch: plat.arch, os: plat.os, delivery, wrapper: pkg.wrapper};
 }
 
-export const cellRoute = v => `#/signatures/${v.package}/${v.platform}/${v.scheme}`;
+export const cellRoute = (v, tab = "trust") => `#/${v.scheme}/verifier/${tab}/${v.package}/${v.platform}`;
 export const sameCell = (a, b) => a.package === b.package && a.platform === b.platform && a.scheme === b.scheme;
 export const varsOf = (doc, v) => ({...doc.vars[v.scheme], ...doc.archVars[v.arch], ...doc.pairVars[`${v.scheme}/${v.arch}`]});
 export const pkgLabel = id => site.packages.find(p => p.id === id).label;
@@ -68,9 +68,9 @@ export function mermaidText(doc, edges, vars) {
   const q = s => fill(s, vars).replaceAll('"', "#quot;");
   const out = ["flowchart TD"];
   for (const c of doc.clusters) {
-    out.push(`  subgraph ${c.id}["${q(site.claimTitles[c.claim])}"]`);
+    if (c.claim) out.push(`  subgraph ${c.id}["${q(site.claimTitles[c.claim])}"]`);
     for (const n of c.nodes) out.push(`    ${n}["${q(doc.nodes[n])}"]`);
-    out.push("  end");
+    if (c.claim) out.push("  end");
   }
   for (const e of edges) out.push(`  ${e.from} -->|"${q(e.label)}"| ${e.to}`);
   edges.forEach((e, i) => {

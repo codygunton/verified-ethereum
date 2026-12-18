@@ -9,6 +9,7 @@ cites. Fetched files are cached in .cache/. `npm run build` runs this script, th
 """
 
 import argparse
+import ast
 import concurrent.futures
 import hashlib
 import itertools
@@ -19,6 +20,9 @@ import shutil
 import subprocess
 import sys
 import time
+from pathlib import Path
+
+import catalog
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.path.join(HERE, ".cache")
@@ -203,6 +207,67 @@ def fetch_jobs(run, needed):
         page += 1
 
 
+def website_update(out):
+    """Keep local-only commits inspectable without depending on a public GitHub branch."""
+    def git(*args):
+        return subprocess.check_output(["git", *args], cwd=HERE, text=True)
+
+    rev, date = git("log", "-1", "--format=%H %cs", "--", ".").strip().split()
+    patch = git("show", "--no-color", "--format=fuller", rev, "--", ".")
+    if Path(out).resolve() == Path(HERE, "generated.json"):
+        Path(HERE, "public", "last-update.txt").write_text(patch, encoding="utf-8")
+    return {"commit": rev, "date": date}
+
+
+def passage(lines, match, path):
+    hits = [i for i, line in enumerate(lines) if match in line]
+    if len(hits) != 1:
+        sys.exit(f"error: {path}: expected one occurrence of {match!r}, found {len(hits)}")
+    start = hits[0]
+    end = start + 1
+    if path.endswith(".py") and match.startswith("def "):
+        node = next(n for n in ast.parse("\n".join(lines)).body if n.lineno == end)
+        end = node.end_lineno
+    elif path.endswith(".tex"):
+        while end < len(lines) and lines[end].strip() and end < start + 7:
+            end += 1
+    return start + 1, end
+
+
+def register_pages(specs, pages, release, sources):
+    def add(ref, statement=False):
+        repo, rev, path = ref["repo"], ref["commit"], ref["path"]
+        decl = ref.get("decl", "")
+        if not re.fullmatch(r"[a-f0-9]{40}", rev):
+            sys.exit(f"error: expected a pinned commit for {repo}:{path}")
+        key = f"{repo}@{rev}:{path}#{decl}"
+        if key not in sources:
+            sources[key] = dict(repo=repo, commit=rev, path=path, decl=decl, stmt=statement, file="catalog")
+        elif statement:
+            sources[key]["stmt"] = True
+
+    pins = {s["repo"]: s["commit"] for s in release["specs"]}
+    pins[LEANVM] = release["commit"]
+    for name, spec in specs.items():
+        repo, rev = spec["repo"], spec["commit"]
+        if pins[repo] != rev:
+            sys.exit(f"error: {name} does not match the release")
+        for section in spec["sections"]:
+            add(dict(repo=repo, commit=rev, path=section["formal"], decl=section["decl"]), True)
+            add(dict(repo=repo, commit=rev, path=section["path"]))
+        for page in pages[name].values():
+            for entry in page["statements"]:
+                add(entry, True)
+            for item in page.get("steps", []):
+                for ref in item["refs"]:
+                    add(ref)
+    for repo, rev in pins.items():
+        for path in (["doc/leanvm/main.tex", "formal/Spec/LeanVm.lean"] if repo == LEANVM else ["formal/README.md"]):
+            add(dict(repo=repo, commit=rev, path=path))
+    if release["tag"] not in Path(HERE, "public", "pipeline.html").read_text():
+        sys.exit("error: review the assembly pipeline for this release")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", default=os.path.join(HERE, "data"))
@@ -217,7 +282,7 @@ def main():
         with open(os.path.join(args.data, rel), encoding="utf-8") as f:
             return json.load(f)
 
-    load("site.json")
+    site = load("site.json")
     docs = {name: load(name) for name in ("signatures.json", "verifier.json")}
     releases = {f"releases/{n}": load(f"releases/{n}")
                 for n in sorted(os.listdir(os.path.join(args.data, "releases"))) if n.endswith(".json")}
@@ -232,9 +297,29 @@ def main():
             else:
                 sources[k] = src
 
+    release = releases[f"releases/{site['release']}.json"]
+    specs = load("schemes.json")
+    specs["vm"] = catalog.vm_spec(release["commit"])
+    pages = catalog.endpoints(specs, release)
+    register_pages(specs, pages, release, sources)
+    production = load("production.json")
+    for ref in production["refs"]:
+        expected = production["dependency"] if ref["repo"] == LEANVM else production["consumer"]
+        if ref["commit"] != expected["commit"]:
+            sys.exit(f"error: inconsistent production pin for {ref['path']}")
+    for doc in docs.values():
+        if doc["commit"] != release["commit"]:
+            sys.exit(f"error: {doc['id']} commit does not match {release['tag']}")
+    for name, row in docs["signatures.json"]["vars"].items():
+        if (row["schemeRepo"], row["schemeCommit"]) != (specs[name]["repo"], specs[name]["commit"]):
+            sys.exit(f"error: {name} has inconsistent scheme pins")
+
     trees = {}
     texts = {}
     need_text = {(s["repo"], s["commit"], s["path"]) for s in sources.values() if s["decl"] or s["repo"] != LEANVM}
+    for spec in specs.values():
+        need_text.update((spec["repo"], spec["commit"], s["path"]) for s in spec["sections"])
+    need_text.update((r["repo"], r["commit"], r["path"]) for r in production["refs"])
     with concurrent.futures.ThreadPoolExecutor(8) as pool:
         for c in {s["commit"] for s in sources.values() if s["repo"] == LEANVM}:
             trees[c] = pool.submit(tree, c)
@@ -272,6 +357,26 @@ def main():
             a, b = span(lines, d)
             statements[k] = {"url": f"{base}#L{a}-L{b}", "start": a, "lines": lines[a - 1:b]}
 
+    for spec in specs.values():
+        repo, rev = spec["repo"], spec["commit"]
+        for section in spec["sections"]:
+            path = section["path"]
+            text = texts[repo, rev, path]
+            if text is None:
+                sys.exit(f"error: could not read {path} at {rev}")
+            lines = text.splitlines()
+            a, b = passage(lines, section["match"], path)
+            section.update(start=a, lines=lines[a - 1:b],
+                           url=f"https://github.com/{repo}/blob/{rev}/{path}#L{a}-L{b}")
+
+    for r in production["refs"]:
+        repo, rev, path = r["repo"], r["commit"], r["path"]
+        lines = (texts[repo, rev, path] or "").splitlines()
+        line = next((i for i, text in enumerate(lines, 1) if r["match"] in text), None)
+        if not line:
+            sys.exit(f"error: missing production evidence in {repo}@{rev}:{path}")
+        r["url"] = f"https://github.com/{repo}/blob/{rev}/{path}#L{line}"
+
     jobs = {}
     for fname, rel in releases.items():
         needed = set(rel["proofJobs"])
@@ -288,7 +393,9 @@ def main():
             print(e, file=sys.stderr)
         sys.exit(1)
     with open(args.out, "w", encoding="utf-8") as f:
-        json.dump({"statements": statements, "refs": refs, "jobs": jobs}, f, indent=1, ensure_ascii=False)
+        json.dump({"statements": statements, "refs": refs, "jobs": jobs, "specs": specs,
+                   "pages": pages, "release": release, "production": production,
+                   "update": website_update(args.out)}, f, indent=1, ensure_ascii=False)
     print(f"ok: {len(statements)} statements, {len(refs)} refs, {len(jobs)} jobs -> {args.out}")
 
 
