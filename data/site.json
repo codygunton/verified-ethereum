@@ -1,0 +1,52 @@
+{
+  "title": "leanVM formal verification",
+  "release": "bindings-v0.25.0",
+  "lead": "leanVM's bindings verify leanSPHINCS and leanXMSS signatures with machine code that Lean proofs cover, on Linux x86-64 and AArch64. This site says what is proved, what is checked and what is trusted, for each package of release bindings-v0.25.0.",
+  "claims": [
+    {"n": 1, "title": "The scheme is secure, as specified.", "text": "The scheme repositories prove strong unforgeability (SUF-CMA) at 159 bits in the random-permutation model. leanVM's own soundness theorems are in formal/Security."},
+    {"n": 2, "title": "The machine code computes the specification.", "text": "Lean theorems state that the x86-64 and AArch64 assembly that the pinned rustc emits returns the specification's verdict and writes only its stack frame. The theorems are about the compiler's output, so the compiler is not trusted."},
+    {"n": 3, "title": "What runs is that machine code.", "text": "A Lean checker compares each linked Linux binary with the proved instructions before the release publishes it. The loader, the operating system and the CPU are trusted."}
+  ],
+  "claimTitles": {"1": "Claim 1 · The specification is secure", "2": "Claim 2 · The machine code computes the specification", "3": "Claim 3 · What runs is that machine code"},
+  "headline": "On Linux, every package that the release links runs the proved verifier machine code, except Java and .NET on AArch64. A program that you link runs it when your link keeps the proved instructions.",
+  "platforms": [
+    {"id": "x86_64-linux", "label": "x86-64 Linux", "arch": "x86_64", "os": "linux"},
+    {"id": "aarch64-linux", "label": "AArch64 Linux", "arch": "aarch64", "os": "linux"},
+    {"id": "macos", "label": "macOS", "arch": null, "os": "macos"},
+    {"id": "windows", "label": "Windows", "arch": null, "os": "windows"}
+  ],
+  "packages": [
+    {"id": "wheels-addons", "label": "Python wheels, Node.js addons", "wrapper": "bool", "linux": "release-strict"},
+    {"id": "java-dotnet", "label": "Java, .NET", "wrapper": "checked", "linux": "release-strict", "byPlatform": {"aarch64-linux": "release-relaxed"}},
+    {"id": "static-archive", "label": "Go, Zig, Nim, C (static archive)", "wrapper": "checked", "linux": "you-link"},
+    {"id": "source", "label": "Rust crate lean-pq, Python sdist", "wrapper": "bool", "linux": "you-link"}
+  ],
+  "deliveries": {
+    "release-strict": {"cell": "proved", "label": "proved"},
+    "release-relaxed": {"cell": "gap", "label": "gap: relaxed link"},
+    "you-link": {"cell": "conditional", "label": "proved if your link keeps the instructions"},
+    "none": {"cell": "outside", "label": "Rust verifier, tested"}
+  },
+  "cellLegend": {
+    "proved": "The release links and checks this artifact. The theorems cover its verifier.",
+    "conditional": "You do the final link. The theorems cover it when your link keeps the proved instructions. Run the checker to know.",
+    "gap": "Known gap: the check accepts code that the theorems do not cover.",
+    "outside": "No proved code. The Rust verifier runs, checked on known answers.",
+    "pending": "The proof is in review."
+  },
+  "edgeLegend": {
+    "proved": "Lean theorem",
+    "checked": "trusted, with an executable check",
+    "trusted": "no proof and no check",
+    "untrusted": "not trusted for the result",
+    "gap": "known gap",
+    "pending": "in review"
+  },
+  "scopeLabels": {
+    "scheme": {"sphincs": "leanSPHINCS", "xmss": "leanXMSS"},
+    "arch": {"x86_64": "x86-64", "aarch64": "AArch64"},
+    "os": {"linux": "Linux", "macos": "macOS", "windows": "Windows"},
+    "delivery": {"release-strict": "release-linked", "release-relaxed": "release-linked, relaxed check", "you-link": "you link", "none": "no proved code"},
+    "wrapper": {"bool": "*_verify_bool", "checked": "*_verify_checked"}
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "id": "verifier",
+  "title": "leanVM verifier",
+  "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf",
+  "stub": {"pr": 1094, "head": "ca6221a53db1c8a3bbeb6c0b2c13b65a7c46bab9",
+           "text": "The machine-code proof of the leanVM verifier is pull request #1094. It proves the x86-64 and AArch64 assembly of leanvm_verify, a no_std port of crates/verifier, against the Lean verifier. When it merges, this page gets its statements, trust map and assumptions."},
+  "matrix": {"label": "Verify an aggregate proof (every package)",
+             "cells": {"x86_64-linux": {"status": "pending", "text": "Rust verifier now. Proof in #1094"},
+                       "aarch64-linux": {"status": "pending", "text": "Rust verifier now. Proof in #1094"},
+                       "macos": {"status": "outside", "text": "Rust verifier, checked on vectors"},
+                       "windows": {"status": "outside", "text": "Rust verifier, checked on vectors"}}},
+  "vars": {}, "archVars": {}, "pairVars": {},
+  "clusters": [
+    {"id": "c1", "claim": 1, "nodes": ["SEC", "SPECV"]},
+    {"id": "c2", "claim": 2, "nodes": ["RUSTV", "PORT", "ASMV", "THMV"]},
+    {"id": "c3", "claim": 3, "nodes": ["BINV", "RESV"]}
+  ],
+  "nodes": {"SEC": "leanVM security theorems", "SPECV": "Lean verifier", "RUSTV": "Rust verifier (crates/verifier)", "PORT": "no_std port of the verifier", "ASMV": "Pinned assembly", "THMV": "Machine-code theorems", "BINV": "Bindings library", "RESV": "Verdict to the caller"},
+  "edges": [
+    {"id": "1", "from": "SEC", "to": "SPECV", "label": "1. Soundness of this verifier", "status": "proved",
+     "what": "Security.Theorems states knowledge soundness and completeness of leanVM for the Lean verifier, and LeanVM.theorems_hold proves it.",
+     "refs": [{"path": "formal/Security/Theorems.lean", "decl": "Security.Theorems"}, {"path": "formal/Proofs/lean_vm/LeanVM.lean", "decl": "LeanVM.theorems_hold"}]},
+    {"id": "2", "from": "RUSTV", "to": "SPECV", "label": "2. Test vectors", "status": "checked",
+     "what": "The Rust verifier is compared with the Lean verifier on test vectors. It is not proved equal to it.",
+     "refs": [{"path": "formal/check-all.sh"}, {"path": "crates/verifier/src/lib.rs"}]},
+    {"id": "3", "from": "PORT", "to": "ASMV", "label": "3. rustc", "status": "pending", "what": "In review in #1094."},
+    {"id": "4", "from": "ASMV", "to": "THMV", "label": "4. Machine-code proof", "status": "pending", "what": "In review in #1094: VmAsm.X64.theorems_hold and VmAsm.Arm.theorems_hold."},
+    {"id": "5", "from": "SPECV", "to": "THMV", "label": "5. Model equivalence", "status": "pending", "what": "In review in #1094: NativeVm.Equiv.verify_eq."},
+    {"id": "6", "from": "RUSTV", "to": "BINV", "label": "6. Runs today", "status": "checked", "what": "Every package verifies aggregate proofs with the Rust verifier today."},
+    {"id": "7", "from": "ASMV", "to": "BINV", "label": "7. Link", "status": "pending", "what": "In review in #1094: on Linux x86-64 and AArch64, Aggregate::from_bytes uses the pinned assembly for the execution-proof verdict."},
+    {"id": "8", "from": "BINV", "to": "RESV", "label": "8. Runs on the CPU", "status": "trusted", "what": "As for signature verification."}
+  ],
+  "statements": [
+    {"claim": 1, "scope": {}, "path": "formal/Security/Theorems.lean", "decl": "Security.Theorems",
+     "gloss": "The end theorems of leanVM: knowledge soundness, completeness and the aggregation guest's statements, in the random-permutation model.",
+     "provedBy": {"path": "formal/Proofs/lean_vm/LeanVM.lean", "decl": "LeanVM.theorems_hold"}},
+    {"claim": 2, "status": "pending", "pr": 1094, "path": "formal/Bridge/VmAsm/Statement/X64.lean", "decl": "VmAsm.Statement.X64.Theorems", "gloss": "Verdict correctness and memory confinement of the x86-64 assembly."},
+    {"claim": 2, "status": "pending", "pr": 1094, "path": "formal/Bridge/VmAsm/Statement/Arm.lean", "decl": "VmAsm.Statement.Arm.Theorems", "gloss": "The same for AArch64."},
+    {"claim": 2, "status": "pending", "pr": 1094, "path": "formal/Proofs/lean_vm_asm/NativeVm/Equiv/Verify.lean", "decl": "NativeVm.Equiv.verify_eq", "gloss": "The model on prepared words returns the Lean verifier's verdict."},
+    {"claim": 3, "status": "pending", "pr": 1094, "path": "formal/Bridge/VmAsm/Statement/BinaryX64.lean", "decl": "VmAsm.Statement.BinaryX64.LinkedElfVerifyConfined", "gloss": "The linked-ELF layout instance on x86-64."},
+    {"claim": 3, "status": "pending", "pr": 1094, "path": "formal/Bridge/VmAsm/Statement/BinaryArm.lean", "decl": "VmAsm.Statement.BinaryArm.LinkedElfVerifyConfined", "gloss": "The same for AArch64."}
+  ],
+  "notes": []
+}
