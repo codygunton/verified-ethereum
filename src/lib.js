@@ -13,12 +13,12 @@ export const GH = "https://github.com/";
 
 // Each edge status is a colour and a line style, so the map reads without colour too.
 export const LINE = {
-  proved: {c: "#248a3d", w: 2.4, d: ""},
-  checked: {c: "#c45500", w: 1.8, d: "7 4"},
-  trusted: {c: "#8944ab", w: 1.8, d: "1.5 4"},
-  untrusted: {c: "#a1a1a6", w: 1.4, d: ""},
-  gap: {c: "#e30000", w: 2.4, d: "7 4"},
-  pending: {c: "#0071e3", w: 1.8, d: "2 3"},
+  proved: {c: "#176450", w: 2.4, d: ""},
+  checked: {c: "#89590f", w: 1.8, d: "7 4"},
+  trusted: {c: "#625283", w: 1.8, d: "1.5 4"},
+  untrusted: {c: "#52625d", w: 1.4, d: ""},
+  gap: {c: "#a0381e", w: 2.4, d: "7 4"},
+  pending: {c: "#305777", w: 1.8, d: "2 3"},
 };
 
 export const NOTE_KINDS = [["assumption", "Assumptions"], ["gap", "Known gaps"], ["difference", "Differences"]];

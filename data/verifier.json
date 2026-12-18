@@ -3,7 +3,7 @@
   "title": "leanVM verifier",
   "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf",
   "stub": {"pr": 1094, "head": "ca6221a53db1c8a3bbeb6c0b2c13b65a7c46bab9",
-           "text": "The machine-code proof of the leanVM verifier is pull request #1094. It proves the x86-64 and AArch64 assembly of leanvm_verify, a no_std port of crates/verifier, against the Lean verifier. When it merges, this page gets its statements, trust map and assumptions."},
+           "text": "This release uses Rust to verify aggregate proofs. Pull request #1094 proposes a machine-code proof for the x86-64 and AArch64 versions of leanvm_verify."},
   "matrix": {"label": "Verify an aggregate proof (every package)",
              "cells": {"x86_64-linux": {"status": "pending", "text": "Rust verifier now. Proof in #1094"},
                        "aarch64-linux": {"status": "pending", "text": "Rust verifier now. Proof in #1094"},

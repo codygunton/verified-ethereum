@@ -1,5 +1,5 @@
 import {useEffect, useRef, useState, Fragment} from "react";
-import mermaid from "mermaid";
+import Silicon from "./Silicon.jsx";
 import {
   site, sig, ver, rel, gen, LEANVM, GH, LINE, NOTE_KINDS, fill, matches, viewOf, cellRoute, sameCell, varsOf,
   pkgLabel, platLabel, cellName, source, effectiveEdges, mermaidText, scopeText, firstCell,
@@ -8,16 +8,19 @@ import {
 const PIPELINE = `${import.meta.env.BASE_URL}pipeline.html`;
 const CODE = /_|::|\/|\w\.\w|^-|^check-/;
 
-mermaid.initialize({
-  startOnLoad: false, securityLevel: "loose", theme: "base",
-  flowchart: {htmlLabels: true, curve: "basis", nodeSpacing: 36, rankSpacing: 54, padding: 14},
-  themeVariables: {
-    fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter Variable', 'Helvetica Neue', sans-serif",
-    fontSize: "14px", primaryColor: "#ffffff", primaryBorderColor: "#d2d2d7", primaryTextColor: "#1d1d1f",
-    lineColor: "#86868b", clusterBkg: "#fbfbfd", clusterBorder: "#e8e8ed", titleColor: "#6e6e73",
-    edgeLabelBackground: "#ffffff",
-  },
-});
+async function renderMap(text) {
+  const {default: mermaid} = await import("mermaid");
+  mermaid.initialize({
+    startOnLoad: false, theme: "base",
+    flowchart: {htmlLabels: true, curve: "basis", nodeSpacing: 36, rankSpacing: 54, padding: 14},
+    themeVariables: {
+      fontFamily: "Inter Variable, sans-serif", fontSize: "15px", primaryColor: "#ffffff",
+      primaryBorderColor: "#9bb3a9", primaryTextColor: "#1e332f", lineColor: "#52625d",
+      clusterBkg: "#e8ede3", clusterBorder: "#c3c9bd", edgeLabelBackground: "#f5f4ed",
+    },
+  });
+  return mermaid.render(`tm${Math.random().toString(36).slice(2)}`, text);
+}
 
 function useHash() {
   const [hash, setHash] = useState(location.hash);
@@ -71,9 +74,13 @@ function GlobalNav({page}) {
     ["release", `Release ${rel.tag.replace("bindings-", "")}`]];
   return (
     <nav className="gnav"><div className="gnav-inner">
-      <a className="brand" href="#/">leanVM <span>Formal</span></a>
+      <a className="brand" href="#/">
+        <svg width="28" height="30" viewBox="0 0 28 30" fill="currentColor" aria-hidden="true">
+          <path d="M1 8 14 1l13 7v5L14 6 1 13zm0 8 13-7 13 7v5l-13-7-13 7zm3 7 10-6 10 6-10 6z"/>
+        </svg>leanVM
+      </a>
       <div className="gnav-links">{items.map(([id, label]) =>
-        <a key={id} href={id === "release" ? `#/release/${rel.tag}` : `#/${id}`} className={page === id ? "on" : ""}>{label}</a>)}
+        <a key={id} href={id === "release" ? `#/release/${rel.tag}` : `#/${id}`} aria-current={page === id ? "page" : undefined}>{label}</a>)}
       </div>
     </div></nav>
   );
@@ -94,96 +101,81 @@ function LocalNav({title, sections, cta}) {
 // ---------------------------------------------------------------- overview
 
 function Matrix() {
-  return (
+  const [scheme, select] = useState(sig.baseline.scheme);
+  const names = {proved: "Proved", conditional: "Conditional", gap: "Link gap", outside: "Tested", pending: "In review"};
+  function entry(platform, status, href, label) {
+    return <a key={platform.id} className={`mcell c-${status}`} href={href} title={label}>
+      <span className="platform">{platform.label}</span><span className="dot"/>{names[status]}
+    </a>;
+  }
+  return <section className="section wrap" id="coverage">
+    <div className="toolbar">
+      <h2>Proof coverage</h2>
+      <div className="segmented" role="group" aria-label="Signature scheme">
+        {Object.entries(sig.vars).map(([id, s]) =>
+          <button key={id} aria-pressed={scheme === id} onClick={() => select(id)}>{s.name}</button>)}
+      </div>
+    </div>
     <div className="matrix">
-      <div className="mrow mhead"><div/>{site.platforms.map(p => <div key={p.id}>{p.label}</div>)}</div>
-      {site.packages.map(pkg => (
-        <div className="mrow" key={pkg.id}>
-          <div className="mpkg">{pkg.label}</div>
-          {site.platforms.map(pl => {
-            const v = viewOf(pkg.id, pl.id, "sphincs"), d = site.deliveries[v.delivery];
-            return <a key={pl.id} className={`mcell c-${d.cell}`} href={cellRoute(v)}><span className="dot"/>{d.label}</a>;
-          })}
-        </div>
-      ))}
-      <div className="mrow mver">
-        <div className="mpkg">{ver.matrix.label}</div>
+      <div className="mrow mhead"><div>Package</div>{site.platforms.map(p => <div key={p.id}>{p.label}</div>)}</div>
+      {site.packages.map(pkg => <div className="mrow" key={pkg.id}>
+        <div className="mpkg">{pkg.label}</div>
+        {site.platforms.map(p => {
+          const v = viewOf(pkg.id, p.id, scheme), d = site.deliveries[v.delivery];
+          return entry(p, d.cell, cellRoute(v), d.label);
+        })}
+      </div>)}
+      <div className="mrow">
+        <div className="mpkg">{ver.title} <span className="soft">· All packages</span></div>
         {site.platforms.map(p => {
           const c = ver.matrix.cells[p.id];
-          return <a key={p.id} className={`mcell c-${c.status}`} href="#/verifier"><span className="dot"/>{c.text}</a>;
+          return entry(p, c.status, "#/verifier", c.text);
         })}
       </div>
     </div>
-  );
-}
-
-function Legend({entries}) {
-  return <ul className="legend">{entries.map(([k, t]) => <li key={k}><Chip status={k}/><span>{t}</span></li>)}</ul>;
+    <p className="caption">Conditional proofs require your linker to preserve the instructions. The AArch64 linker for Java and .NET can change them. On macOS and Windows, tests cover the Rust verifier.</p>
+    <a className="more" href={`#/release/${rel.tag}`}>Browse release artifacts</a>
+  </section>;
 }
 
 function Overview() {
-  return (
-    <>
-      <section className="hero">
-        <p className="eyebrow">leanVM formal verification</p>
-        <h1 className="headline">Proved down to the machine&nbsp;code.</h1>
-        <p className="subhead">{site.lead}</p>
-        <div className="ctas">
-          <a className="btn" href="#/pipeline">See the pipeline</a>
-          <a className="more" href={`#/release/${rel.tag}`}>Release {rel.tag}</a>
-        </div>
-      </section>
-
-      <section className="section alt">
-        <div className="wrap">
-          <h2 className="section-head">Three claims.<br/><span className="soft">One chain from the specification to your CPU.</span></h2>
-          <div className="tiles three">
-            {site.claims.map(c => (
-              <div className="tile claim" key={c.n}>
-                <span className="num">{c.n}</span>
-                <h3>{c.title}</h3>
-                <p><Prose text={c.text}/></p>
-              </div>
-            ))}
+  return <>
+    <section className="intro">
+      <div className="wrap">
+        <div className="copy">
+          <h1>Formal<br/><em>verification</em></h1>
+          <p>{site.lead}</p>
+          <div className="ctas">
+            <a className="btn" href="#/signatures">Explore proofs</a>
+            <a className="more" href="#/pipeline">View pipeline</a>
           </div>
         </div>
-      </section>
-
-      <section className="section dark" id="pipeline">
-        <div className="wrap wide">
-          <p className="eyebrow">The pipeline</p>
-          <h2 className="section-head">Every arrow, from Rust source to verdict.</h2>
-          <p className="lede">The leanSPHINCS verification pipeline: each step, the theorem or the check behind it, and what stays trusted.</p>
-          <div className="frame"><iframe src={PIPELINE} title="leanSPHINCS verification pipeline" loading="lazy"/></div>
-          <p className="ctas"><a className="more light" href="#/pipeline">Open it full screen</a></p>
-        </div>
-      </section>
-
-      <section className="section">
-        <div className="wrap wide">
-          <p className="eyebrow">Coverage</p>
-          <h2 className="section-head">Which packages run proved&nbsp;code.</h2>
-          <p className="lede">{site.headline} Select an entry for its trust map, statements and assumptions.</p>
-          <Matrix/>
-          <Legend entries={Object.entries(site.cellLegend)}/>
-        </div>
-      </section>
-
-      <section className="section alt">
-        <div className="wrap">
-          <div className="tile soon">
-            <p className="eyebrow">Coming soon</p>
-            <h2>{ver.title}</h2>
-            <p><Prose text={ver.stub.text}/></p>
-            <div className="ctas left">
-              <a className="btn" href="#/verifier">Read more</a>
-              <A className="more" href={`${GH}${LEANVM}/pull/${ver.stub.pr}`}>Pull request #{ver.stub.pr}</A>
-            </div>
-          </div>
-        </div>
-      </section>
-    </>
-  );
+        <Silicon/>
+      </div>
+    </section>
+    <Matrix/>
+    <section className="section alt">
+      <div className="wrap claims">
+        <h2>What the proofs cover</h2>
+        <div>{site.claims.map(c => <article key={c.n} className="claim">
+          <span className="num">0{c.n}</span>
+          <div><h3>{c.title}</h3><p><Prose text={c.text}/></p></div>
+        </article>)}</div>
+      </div>
+    </section>
+    <section className="section viewer" id="pipeline">
+      <div className="wrap wide">
+        <div className="toolbar"><h2>leanSPHINCS pipeline</h2>
+          <a className="more" href="#/pipeline">Expand pipeline</a></div>
+        <div className="frame"><iframe src={PIPELINE} title="leanSPHINCS verification pipeline" loading="lazy"/></div>
+      </div>
+    </section>
+    <section className="section wrap">
+      <h2>{ver.title}</h2>
+      <p className="lede">{ver.stub.text}</p>
+      <a className="more" href="#/verifier">See the proposed proof</a>
+    </section>
+  </>;
 }
 
 function PipelinePage() {
@@ -207,19 +199,26 @@ function TrustMap({doc, edges, vars}) {
 
   useEffect(() => {
     let live = true;
-    setSvg(null);
-    setActive(null);
-    mermaid.render(`tm${Math.random().toString(36).slice(2)}`, text)
+    renderMap(text)
       .then(r => live && setSvg(r.svg), e => live && setError(e.message));
     return () => { live = false; };
   }, [text]);
 
   useEffect(() => {
     if (!svg) return;
+    box.current.innerHTML = svg;
     for (const g of box.current.querySelectorAll("g.edgeLabel")) {
       const n = parseInt(g.textContent);
       if (Number.isNaN(n)) continue;
       g.dataset.edge = n;
+      g.setAttribute("role", "button");
+      g.setAttribute("tabindex", "0");
+      g.onkeydown = ev => {
+        if (ev.key === "Enter" || ev.key === " ") {
+          ev.preventDefault();
+          g.onclick();
+        }
+      };
       g.onclick = () => {
         setActive(String(n));
         document.getElementById(`edge-${n}`)?.scrollIntoView({behavior: "smooth", block: "center"});
@@ -232,12 +231,18 @@ function TrustMap({doc, edges, vars}) {
     for (const g of box.current.querySelectorAll("g.edgeLabel")) g.classList.toggle("on", g.dataset.edge === active);
   }, [svg, active]);
 
+  useEffect(() => {
+    if (!svg) return;
+    const drawing = box.current.querySelector("svg");
+    drawing.style.width = full ? `${drawing.viewBox.baseVal.width}px` : "100%";
+  }, [svg, full]);
+
   return (
     <>
       <div className={`map-card${full ? " full" : ""}`}>
         <button className="map-toggle" onClick={() => setFull(!full)}>{full ? "Fit to width" : "Actual size"}</button>
         {error ? <p className="c-gap">The trust map did not render: {error}</p>
-          : <div className="map" ref={box} dangerouslySetInnerHTML={svg ? {__html: svg} : undefined}/>}
+          : <div className="map" ref={box}/>}
       </div>
       <ul className="line-legend">{Object.entries(site.edgeLegend).map(([k, t]) => {
         const l = LINE[k];
@@ -254,15 +259,17 @@ function TrustMap({doc, edges, vars}) {
         {edges.map(e => {
           const [, n, title] = fill(e.label, vars).match(/^(\d+)\.\s*(.*)$/);
           return (
-            <article key={e.id} id={`edge-${e.id}`} className={`arrow${active === e.id ? " on" : ""}`}
-              onClick={ev => ev.target.closest("a") || setActive(e.id)}>
-              <header><span className="n">{n}</span><h4>{title}</h4><Chip status={e.status}/></header>
-              <p><Prose text={fill(e.what, vars)}/></p>
-              {e.evidence && <p><b>Evidence.</b> <Prose text={fill(e.evidence, vars)}/></p>}
+            <details key={e.id} id={`edge-${e.id}`} className="arrow" open={active === e.id}>
+              <summary onClick={ev => {
+                ev.preventDefault();
+                setActive(active === e.id ? null : e.id);
+              }}><span className="n">{n}</span>{title}<Chip status={e.status}/></summary>
+              {e.here.map((h, i) => <p key={i} className="here"><b>{fill(h.title, vars)}.</b> <Prose text={fill(h.text, vars)}/></p>)}
+              <p>{e.here.length > 0 && <b>Baseline: </b>}<Prose text={fill(e.what, vars)}/></p>
+              {e.evidence && <p><b>Evidence{e.here.length ? " for the baseline" : ""}.</b> <Prose text={fill(e.evidence, vars)}/></p>}
               {e.close && <p><b>To close it.</b> <Prose text={fill(e.close, vars)}/></p>}
-              {e.here.map((h, i) => <p key={i} className="here"><b>In this cell: {fill(h.title, vars)}.</b> <Prose text={fill(h.text, vars)}/></p>)}
               <Sources doc={doc} refs={e.refs} vars={vars}/>
-            </article>
+            </details>
           );
         })}
       </div>
@@ -338,7 +345,7 @@ function Options({label, options}) {
     <div className="options">
       <p className="opt-label">{label}</p>
       <div className="opt-grid">{options.map(o => (
-        <a key={o.text} href={o.href} className={`opt${o.on ? " on" : ""}`}>
+        <a key={o.text} href={o.href} aria-current={o.on ? "true" : undefined} className={`opt${o.on ? " on" : ""}`}>
           <span className="opt-text">{o.text}</span>
           {o.status && <span className={`opt-status c-${o.status.cell}`}><span className="dot"/>{o.status.label}</span>}
         </a>
@@ -350,7 +357,7 @@ function Options({label, options}) {
 function Signatures({parts}) {
   const b = sig.baseline;
   let [pkgId = b.package, platId = b.platform, scheme = b.scheme] = parts;
-  const known = site.packages.some(p => p.id === pkgId) && site.platforms.some(p => p.id === platId) && scheme in sig.vars;
+  const known = site.packages.some(p => p.id === pkgId) && site.platforms.some(p => p.id === platId) && Object.hasOwn(sig.vars, scheme);
   if (!known) [pkgId, platId, scheme] = [b.package, b.platform, b.scheme];
   const view = viewOf(pkgId, platId, scheme), base = viewOf(b.package, b.platform, b.scheme);
   const isBase = sameCell(view, base);
@@ -364,15 +371,14 @@ function Signatures({parts}) {
   return (
     <>
       <LocalNav title="Signature verification"
-        sections={[["map", "Trust map"], ["statements", "Statements"], ["assumptions", "Assumptions"], ["baseline", "Baseline"]]}
-        cta={<a className="btn small" href="#/pipeline">Pipeline</a>}/>
+        sections={[["map", "Trust map"], ["statements", "Statements"], ["assumptions", "Assumptions"], ["baseline", "Baseline"]]}/>
       <section className="hero left">
         <div className="wrap">
           {known || <p className="c-gap">Unknown cell; this is the baseline.</p>}
           <p className="eyebrow">{pkgLabel(pkgId)}</p>
-          <h1 className="headline md">{sig.vars[scheme].name} on {platLabel(platId)}.</h1>
+          <h1>{sig.vars[scheme].name} <em>on {platLabel(platId)}</em></h1>
           <p className="status-line"><Chip status={cell.cell}>{cell.label}</Chip> {site.cellLegend[cell.cell]}</p>
-          {isBase && <p className="lede">This is the baseline. Every other combination is this page plus the digressions at the end.</p>}
+          {isBase && <p className="caption">This is the baseline. See how other packages and platforms differ in the comparison below.</p>}
           <Options label="Scheme" options={Object.entries(sig.vars).map(([s, sv]) =>
             ({text: sv.name, href: cellRoute(viewOf(pkgId, platId, s)), on: s === scheme}))}/>
           <Options label="Platform" options={site.platforms.map(p => {
@@ -388,16 +394,16 @@ function Signatures({parts}) {
 
       <section className="section alt" id="map">
         <div className="wrap wide">
-          <h2 className="section-head">Trust map.</h2>
+          <h2>Trust map</h2>
           <p className="lede">Each arrow is one step from the specification to the verdict that your program receives.</p>
-          {view.delivery !== "none" ? <TrustMap doc={sig} edges={edges} vars={vars}/>
+          {view.delivery !== "none" ? <TrustMap key={cellRoute(view)} doc={sig} edges={edges} vars={vars}/>
             : <div className="tile notice"><p><Prose text={fill(noProof.text, vars)}/></p></div>}
         </div>
       </section>
 
       <section className="section" id="statements">
         <div className="wrap">
-          <h2 className="section-head">Statements.</h2>
+          <h2>Statements</h2>
           <p className="lede">The theorems behind each claim, quoted from the pinned commits.</p>
           <Statements doc={sig} view={view} vars={vars}/>
         </div>
@@ -405,7 +411,7 @@ function Signatures({parts}) {
 
       <section className="section alt" id="assumptions">
         <div className="wrap wide">
-          <h2 className="section-head">Assumptions and gaps.</h2>
+          <h2>Assumptions and gaps</h2>
           {NOTE_KINDS.map(([kind, title]) => {
             const list = notes.filter(n => n.kind === kind);
             return list.length ? (
@@ -435,9 +441,9 @@ function Signatures({parts}) {
 function Digressions({base}) {
   return (
     <>
-      <h2 className="section-head">Digressions from the baseline.</h2>
+      <h2>Digressions from the baseline</h2>
       <p className="lede">Each item holds only where its scope says. Every other combination is this page plus the items that match it.</p>
-      <table className="data">
+      <div className="table-card"><table className="data">
         <thead><tr><th>Item</th><th>Kind</th><th>Applies to</th><th>Example</th></tr></thead>
         <tbody>{sig.notes.filter(n => !matches(n.scope, base)).map(n => {
           const t = firstCell(n.scope);
@@ -446,7 +452,7 @@ function Digressions({base}) {
               <td>{scopeText(n.scope)}</td><td><a href={cellRoute(t)}>{cellName(t)}</a></td></tr>
           );
         })}</tbody>
-      </table>
+      </table></div>
     </>
   );
 }
@@ -457,7 +463,7 @@ function Compare({view, base, notes, vars, baseVars}) {
   const Line = ({n, v}) => <li><b>{fill(n.title, v)}</b> <span className="soft">{n.kind}, {scopeText(n.scope)}</span></li>;
   return (
     <>
-      <h2 className="section-head">Compared with the baseline.</h2>
+      <h2>Compared with the baseline</h2>
       <p className="lede">The <a href="#/signatures">baseline</a> is {cellName(base)}.</p>
       <div className="tiles two">
         <div className="tile"><h3>Added here</h3>
@@ -478,19 +484,19 @@ function Verifier() {
       <LocalNav title={ver.title} sections={[["map", "Trust map"], ["statements", "Statements"]]}
         cta={<A className="btn small" href={`${GH}${LEANVM}/pull/${ver.stub.pr}`}>#{ver.stub.pr}</A>}/>
       <section className="hero">
-        <p className="eyebrow">Coming soon</p>
-        <h1 className="headline">{ver.title}.</h1>
+        <p className="eyebrow">In review</p>
+        <h1>{ver.title}</h1>
         <p className="subhead"><Prose text={ver.stub.text}/></p>
         <p className="ctas"><A className="more" href={`${GH}${LEANVM}/pull/${ver.stub.pr}`}>Pull request #{ver.stub.pr}, head <code>{ver.stub.head.slice(0, 8)}</code></A></p>
       </section>
       <section className="section alt" id="map">
         <div className="wrap wide">
-          <h2 className="section-head">Trust map.</h2>
+          <h2>Trust map</h2>
           <TrustMap doc={ver} edges={edges} vars={{}}/>
         </div>
       </section>
       <section className="section" id="statements">
-        <div className="wrap"><h2 className="section-head">Statements.</h2><Statements doc={ver} view={{}} vars={{}}/></div>
+        <div className="wrap"><h2>Statements</h2><Statements doc={ver} view={{}} vars={{}}/></div>
       </section>
     </>
   );
@@ -521,7 +527,7 @@ function Release() {
       </section>
       <section className="section" id="channels">
         <div className="wrap wide">
-          <h2 className="section-head">Channels.</h2>
+          <h2>Channels</h2>
           <div className="tiles three">{rel.channels.map(c => (
             <div className="tile" key={c.name}><h3><A href={c.url}>{c.name}</A></h3>
               <p className="sources">{c.jobs.map(j => <span key={j}><Job name={j}/> </span>)}</p></div>
@@ -530,7 +536,7 @@ function Release() {
       </section>
       <section className="section alt" id="artifacts">
         <div className="wrap xwide">
-          <h2 className="section-head">Artifacts.</h2>
+          <h2>Artifacts</h2>
           <p className="lede">Each coverage entry opens its page. "Checked in" lists the jobs that ran the Lean checker on the artifact.</p>
           <div className="table-card"><table className="data">
             <thead><tr><th>Artifact</th><th>Channel</th><th>Coverage</th><th>Built in</th><th>Checked in</th></tr></thead>
@@ -574,8 +580,8 @@ export default function App() {
       <main>{body}</main>
       {page !== "pipeline" && (
         <footer className="footer"><div className="wrap wide">
-          <p>Pinned to release {rel.tag}. The text comes from <code>doc/site/formal/data</code>, and <code>build.py</code> checks every cited file and declaration at the pinned commits.</p>
-          <p>leanVM is a minimal VM and recursive SNARK. <A href={`${GH}${LEANVM}`}>GitHub</A></p>
+          <a href={`#/release/${rel.tag}`}>{rel.tag}</a>
+          <A href={`${GH}${LEANVM}/tree/${rel.commit}`}>Source at {rel.commit.slice(0, 8)} ↗</A>
         </div></footer>
       )}
     </>

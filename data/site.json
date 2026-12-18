@@ -1,11 +1,11 @@
 {
   "title": "leanVM formal verification",
   "release": "bindings-v0.25.0",
-  "lead": "leanVM's bindings verify leanSPHINCS and leanXMSS signatures with machine code that Lean proofs cover, on Linux x86-64 and AArch64. This site says what is proved, what is checked and what is trusted, for each package of release bindings-v0.25.0.",
+  "lead": "Explore how Lean proves that the Linux machine code for leanSPHINCS and leanXMSS follows leanVM’s signature specifications.",
   "claims": [
-    {"n": 1, "title": "The scheme is secure, as specified.", "text": "The scheme repositories prove strong unforgeability (SUF-CMA) at 159 bits in the random-permutation model. leanVM's own soundness theorems are in formal/Security."},
-    {"n": 2, "title": "The machine code computes the specification.", "text": "Lean theorems state that the x86-64 and AArch64 assembly that the pinned rustc emits returns the specification's verdict and writes only its stack frame. The theorems are about the compiler's output, so the compiler is not trusted."},
-    {"n": 3, "title": "What runs is that machine code.", "text": "A Lean checker compares each linked Linux binary with the proved instructions before the release publishes it. The loader, the operating system and the CPU are trusted."}
+    {"n": 1, "title": "The scheme resists forgery.", "text": "Each scheme has a proof of strong unforgeability at 159 bits in the random-permutation model. Known answers check agreement with leanVM's specification. No theorem connects the two specifications."},
+    {"n": 2, "title": "The machine code follows the specification.", "text": "Lean proves that the x86-64 and AArch64 instructions return the specified verdict and write only to the stack frame. The proof covers the compiler's output, so it need not trust the compiler."},
+    {"n": 3, "title": "The binary contains those instructions.", "text": "A Lean checker compares linked Linux binaries with the proved instructions. Coverage depends on the final link. The proofs still rely on the loader, operating system and CPU."}
   ],
   "claimTitles": {"1": "Claim 1: the specification is secure", "2": "Claim 2: the machine code computes the specification", "3": "Claim 3: what runs is that machine code"},
   "headline": "On Linux, every package that the release links runs the proved verifier machine code, except Java and .NET on AArch64. A program that you link runs it when your link keeps the proved instructions.",
