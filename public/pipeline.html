@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Kraken and leanSPHINCS Verification Pipeline</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: #0b1120;
+      color: #e2e8f0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
+      font-size: 15px;
+      line-height: 1.55;
+    }
+    h1, h2, h3, strong { color: #f8fafc; }
+    code {
+      background: #1e293b;
+      color: #e2e8f0;
+      border: 1px solid #334155;
+      border-radius: 4px;
+      padding: 0.08em 0.35em;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.88em;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+    a { color: #60a5fa; }
+    .split-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      gap: 16px;
+      height: 100vh;
+      padding: 14px 18px;
+    }
+    .pane-left {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+      overflow-y: auto;
+      padding-right: 4px;
+      scrollbar-color: #334155 #0b1120;
+      scrollbar-width: thin;
+    }
+    .pane-left h1 {
+      margin: 0 0 6px 0;
+      padding-bottom: 6px;
+      border-bottom: 1px solid #1e293b;
+      font-size: 1.35rem;
+      font-weight: 700;
+    }
+    .pane-left > p {
+      margin: 0 0 8px 0;
+      font-size: 13.5px;
+      color: #94a3b8;
+    }
+    .pane-right {
+      min-width: 0;
+      min-height: 0;
+      overflow-x: hidden;
+      overflow-y: auto;
+      border-left: 1px solid #1e293b;
+      padding: 0 8px 24px 16px;
+      scrollbar-color: #334155 #0b1120;
+      scrollbar-width: thin;
+    }
+    .pane-right-head {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      background: #0b1120;
+      padding: 0 0 10px 0;
+      margin-bottom: 10px;
+      border-bottom: 1px solid #1e293b;
+    }
+    .pane-right-head h2 {
+      margin: 0 0 4px 0;
+      font-size: 1.2rem;
+      font-weight: 700;
+    }
+    .pane-right-head p {
+      margin: 0;
+      font-size: 13px;
+      color: #94a3b8;
+    }
+    .legend-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      align-items: center;
+      padding: 6px 10px;
+      margin: 0 0 10px 0;
+      border: 1px solid #1e293b;
+      border-radius: 8px;
+      background: #111827;
+      color: #cbd5e1;
+      font-size: 12.5px;
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .pz-frame {
+      position: relative;
+      flex: 1 1 auto;
+      width: 100%;
+      min-height: 400px;
+      overflow: hidden;
+      border: 1px solid #1e293b;
+      border-radius: 8px;
+      background-color: #0f172a;
+      background-image: radial-gradient(#1e293b 1px, transparent 1px);
+      background-size: 20px 20px;
+      cursor: grab;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+      overscroll-behavior: contain;
+    }
+    .pz-frame:active { cursor: grabbing; }
+    .pz-stage {
+      transform-origin: 0 0;
+      display: inline-block;
+      padding: 16px;
+      will-change: transform;
+    }
+    .pz-bar {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      z-index: 10;
+      display: flex;
+      gap: 4px;
+      background: rgba(15, 23, 42, 0.92);
+      padding: 4px;
+      border: 1px solid #334155;
+      border-radius: 6px;
+    }
+    .pz-bar button {
+      padding: 3px 9px;
+      font-size: 12px;
+      border: 1px solid #475569;
+      border-radius: 4px;
+      background: #1e293b;
+      color: #e2e8f0;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .pz-bar button:hover { background: #334155; }
+    .pz-stage svg .edgeLabel,
+    .pz-stage svg .edgeLabel span,
+    .pz-stage svg .edgeLabel p {
+      background-color: transparent !important;
+      background: transparent !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      border-radius: 0 !important;
+    }
+    .pz-stage svg .edgeLabel foreignObject {
+      overflow: visible !important;
+    }
+    .pz-stage svg .labelBkg {
+      background-color: #0f172a !important;
+      border-radius: 4px;
+      padding: 1px 6px !important;
+      display: inline-block !important;
+    }
+    .pz-stage svg .edgeLabel rect {
+      fill: #0f172a !important;
+      opacity: 0.92 !important;
+    }
+    .pz-stage svg .cluster rect {
+      fill: #0b1526 !important;
+      stroke: #334155 !important;
+    }
+    .pz-stage svg .cluster-label span,
+    .pz-stage svg .cluster-label p,
+    .pz-stage svg .cluster-label text {
+      color: #cbd5e1 !important;
+      fill: #cbd5e1 !important;
+    }
+    .pz-stage svg .arrowheadPath,
+    .pz-stage svg marker path {
+      fill: #94a3b8 !important;
+      stroke: #94a3b8 !important;
+    }
+    .pz-stage svg g.edgeLabel,
+    .pz-stage svg path.flowchart-link,
+    .pz-stage svg g.edgePath,
+    .pz-stage svg g.node {
+      cursor: pointer;
+    }
+    .pz-stage svg g.edgeLabel,
+    .pz-stage svg g.edgeLabel * {
+      pointer-events: all;
+    }
+    .pz-stage svg path.flowchart-link:hover,
+    .pz-stage svg g.edgePath:hover path.path {
+      stroke-width: 4.5px !important;
+    }
+    .pz-stage svg path.flowchart-link.svg-active,
+    .pz-stage svg g.edgePath.svg-active path.path {
+      stroke-width: 5px !important;
+      filter: drop-shadow(0 0 6px rgba(96, 165, 250, 0.95));
+    }
+    .pz-stage svg g.edgeLabel.svg-active .labelBkg {
+      background-color: #1d4ed8 !important;
+      outline: 2px solid #93c5fd;
+    }
+    .pz-stage svg g.edgeLabel.svg-active .edgeLabel,
+    .pz-stage svg g.edgeLabel.svg-active span,
+    .pz-stage svg g.edgeLabel.svg-active p {
+      color: #f8fafc !important;
+      font-weight: 700;
+    }
+    .pz-stage svg g.edgeLabel:hover .labelBkg {
+      outline: 1.5px solid #64748b;
+    }
+    .role-trusted { color: #f87171; font-weight: 700; }
+    .role-proved { color: #4ade80; font-weight: 700; }
+    .role-untrusted { color: #94a3b8; font-weight: 700; }
+    .step-card {
+      scroll-margin-top: 84px;
+      border: 1px solid #1e293b;
+      border-left: 4px solid #475569;
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin: 0 0 10px 0;
+      background: #111827;
+      color: #cbd5e1;
+      cursor: pointer;
+      transition: border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
+    }
+    .step-card[data-role="trusted"] { border-left-color: #f87171; }
+    .step-card[data-role="proved"] { border-left-color: #4ade80; }
+    .step-card[data-role="untrusted"] { border-left-color: #94a3b8; }
+    .step-card:hover {
+      background: #162033;
+      border-color: #334155;
+    }
+    .step-card.is-active {
+      border-color: #60a5fa;
+      border-left-color: #60a5fa;
+      background: #172554;
+      box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.28);
+    }
+    .step-title {
+      margin: 0 0 6px 0;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+    .step-card ul {
+      margin: 0;
+      padding-left: 1.25rem;
+    }
+    .step-card li {
+      margin: 4px 0;
+    }
+    @media (max-width: 960px) {
+      .split-layout {
+        grid-template-columns: 1fr;
+        grid-template-rows: minmax(260px, 50vh) minmax(0, 1fr);
+        grid-template-rows: minmax(260px, 50dvh) minmax(0, 1fr);
+        gap: 8px;
+        height: 100vh;
+        height: 100dvh;
+        padding: 8px 10px;
+      }
+      .pane-left {
+        padding-right: 0;
+        overflow: hidden;
+      }
+      .pane-left h1 {
+        font-size: 1.1rem;
+        margin-bottom: 4px;
+        padding-bottom: 4px;
+      }
+      .pane-left > p {
+        font-size: 12px;
+        margin-bottom: 5px;
+      }
+      .legend-bar {
+        padding: 4px 8px;
+        margin-bottom: 6px;
+        font-size: 11.5px;
+        gap: 4px 10px;
+      }
+      .pz-frame {
+        min-height: 170px;
+      }
+      .pz-bar button {
+        min-width: 32px;
+        min-height: 30px;
+        padding: 4px 9px;
+        font-size: 13px;
+      }
+      .pane-right {
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+        border-left: none;
+        border-top: 1px solid #1e293b;
+        padding: 0 4px 20px 2px;
+      }
+      .pane-right-head {
+        position: sticky;
+        top: 0;
+        padding-top: 6px;
+      }
+    }
+    @media (max-width: 600px) {
+      .pane-left > p {
+        display: none;
+      }
+      .pane-left h1 {
+        font-size: 1rem;
+      }
+      .legend-bar {
+        font-size: 11px;
+        gap: 3px 8px;
+        padding: 3px 7px;
+      }
+      .legend-item svg {
+        width: 22px;
+      }
+      .pane-right-head h2 {
+        font-size: 1.05rem;
+      }
+      .pane-right-head p {
+        font-size: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="split-layout">
+    <div class="pane-left" id="pane-left">
+      <h1>Kraken and <code>leanSPHINCS</code> Verification Pipeline</h1>
+      <p><code>leanSPHINCS</code> proves two native Linux verifiers (<code>x86_64</code> via <code>Kraken/X64</code> and <code>aarch64</code> via <code>Kraken/AArch64</code>). Boxes show artifacts and models, and arrow color shows trust role. Scroll to zoom, drag to pan, and click any arrow or box to jump to its breakdown.</p>
+
+      <div class="legend-bar">
+        <span class="legend-item"><svg width="32" height="12" viewBox="0 0 34 12"><line x1="2" y1="6" x2="26" y2="6" stroke="#f87171" stroke-width="2.5"/><polygon points="25,2 33,6 25,10" fill="#f87171"/></svg><strong>Trusted</strong> (in TCB)</span>
+        <span class="legend-item"><svg width="32" height="12" viewBox="0 0 34 12"><line x1="2" y1="6" x2="26" y2="6" stroke="#4ade80" stroke-width="2.5"/><polygon points="25,2 33,6 25,10" fill="#4ade80"/></svg><strong>Proved</strong> (Lean 4 kernel)</span>
+        <span class="legend-item"><svg width="32" height="12" viewBox="0 0 34 12"><line x1="2" y1="6" x2="26" y2="6" stroke="#94a3b8" stroke-width="2.5"/><polygon points="25,2 33,6 25,10" fill="#94a3b8"/></svg><strong>Untrusted</strong> (checked downstream)</span>
+      </div>
+
+      <div class="pz-frame" id="pz-frame">
+        <div class="pz-bar">
+          <button type="button" id="btn-zoom-in" title="Zoom in">+</button>
+          <button type="button" id="btn-zoom-out" title="Zoom out">-</button>
+          <button type="button" id="btn-fit" title="Fit full diagram (Esc)">Fit</button>
+          <button type="button" id="btn-100" title="Focus active step or top at readable zoom">Focus</button>
+        </div>
+        <div class="pz-stage" id="pz-stage">
+          <pre class="mermaid" id="pipeline-diagram">
+flowchart TD
+    classDef nodeBox fill:#1e293b,stroke:#475569,stroke-width:1.5px,color:#f1f5f9
+
+    SRC["Rust verifier + wrapper source"]:::nodeBox
+    ASM["Compiled assembly (.s, x86-64 + AArch64)"]:::nodeBox
+    VENDOR["Vendor ISA Spec (SDM / Arm ASL, UNCHECKED)"]:::nodeBox
+
+    subgraph PROOF["Formal Proof (Lean 4)"]
+        SUF["SUF-CMA statement on bytes (formal/Statement/LeanSphincs.lean)"]:::nodeBox
+        SPEC["Verifier spec on bytes (Sphincs.verifyWithKeccak)"]:::nodeBox
+        AST["Parsed assembly AST"]:::nodeBox
+        SYMOUT["Symbolic block summaries"]:::nodeBox
+        SEM["Kraken ISA + Host model"]:::nodeBox
+        PROOFTERM["Lean proof term"]:::nodeBox
+        THM["Correctness + confinement + wrapper theorems"]:::nodeBox
+    end
+
+    subgraph RUN["Production Binary (Linux x86-64 / AArch64)"]
+        BIND["Outer bindings FFI glue"]:::nodeBox
+        ARCHIVE["Static assembly archive (.a)"]:::nodeBox
+        ELF["Linked Linux binary / .so"]:::nodeBox
+        PROC["Loaded process + caller ABI"]:::nodeBox
+        EXEC["Accept / Reject result"]:::nodeBox
+    end
+
+    SRC -->|"1. rustc"| ASM
+    ASM -->|"2. Assembly parser"| AST
+    AST -->|"3. Symbolic executor"| SYMOUT
+    AST -->|"4. Kraken ISA + Host semantics"| SEM
+    SUF -->|"5. Permutation := Keccak-f[1600]"| SPEC
+    SYMOUT -->|"6. Symbolic-executor soundness"| PROOFTERM
+    SEM -->|"7. Block, callee, framing + wrapper proofs"| PROOFTERM
+    SPEC -->|"8. Byte-parser equivalence"| PROOFTERM
+    PROOFTERM -->|"9. Lean 4 kernel"| THM
+    ASM -->|"10. Assembler + symbol localization"| ARCHIVE
+    ARCHIVE -->|"11. System linker (--no-relax)"| ELF
+    BIND -->|"12. Outer bindings FFI glue"| ELF
+    ELF -->|"13. OS dynamic loader"| PROC
+    PROC -->|"14. Executes on CPU"| EXEC
+    SEM -->|"15. Simulates ISA"| VENDOR
+    VENDOR -->|"16. Implements ISA"| EXEC
+
+    linkStyle 0 stroke:#94a3b8,stroke-width:2.5px,color:#cbd5e1
+    linkStyle 1 stroke:#f87171,stroke-width:2.5px,color:#fca5a5
+    linkStyle 2 stroke:#94a3b8,stroke-width:2.5px,color:#cbd5e1
+    linkStyle 3 stroke:#f87171,stroke-width:2.5px,color:#fca5a5
+    linkStyle 4 stroke:#4ade80,stroke-width:2.5px,color:#86efac
+    linkStyle 5 stroke:#4ade80,stroke-width:2.5px,color:#86efac
+    linkStyle 6 stroke:#4ade80,stroke-width:2.5px,color:#86efac
+    linkStyle 7 stroke:#4ade80,stroke-width:2.5px,color:#86efac
+    linkStyle 8 stroke:#f87171,stroke-width:2.5px,color:#fca5a5
+    linkStyle 9 stroke:#f87171,stroke-width:2.5px,color:#fca5a5
+    linkStyle 10 stroke:#f87171,stroke-width:2.5px,color:#fca5a5
+    linkStyle 11 stroke:#f87171,stroke-width:2.5px,color:#fca5a5
+    linkStyle 12 stroke:#f87171,stroke-width:2.5px,color:#fca5a5
+    linkStyle 13 stroke:#f87171,stroke-width:2.5px,color:#fca5a5
+    linkStyle 14 stroke:#f87171,stroke-width:2.5px,color:#fca5a5
+    linkStyle 15 stroke:#f87171,stroke-width:2.5px,color:#fca5a5
+          </pre>
+        </div>
+      </div>
+    </div>
+
+    <div class="pane-right" id="pane-right">
+      <div class="pane-right-head">
+        <h2>Arrow-by-Arrow Breakdown</h2>
+        <p>Closure difficulty: 1-3 🔧s, 🙅 impractical. Click any item to focus its arrow on the graph.</p>
+      </div>
+
+      <div class="step-card" id="step-1" data-step="1" data-role="untrusted">
+        <p class="step-title">1. <span class="role-untrusted"><code>rustc</code></span></p>
+        <ul>
+          <li><strong>Why untrusted:</strong> Lean verifies the emitted core and wrapper assembly (<code>formal/lean_sig_asm/rustc/asm/{signatures,wrapper}-{x86_64,aarch64}.s</code>), not the Rust sources. A <code>rustc</code> miscompilation either breaks a Lean proof or is harmless under the proved specification. <code>formal/lean_sig_asm/rustc/build.sh --check</code> reproduces the assembly from the Rust in two fresh trees, and <code>rustc/SHA256SUMS</code> pins it.</li>
+        </ul>
+      </div>
+
+      <div class="step-card" id="step-2" data-step="2" data-role="trusted">
+        <p class="step-title">2. <span class="role-trusted">Assembly parser</span></p>
+        <ul>
+          <li><strong>What we trust:</strong> <code>RustcIngest</code> (<code>formal/elf/RustcIngest/</code>) and Kraken's parsers (<code>Kraken/{X64,AArch64}/Parser/</code>, run through <code>implemented_by</code> an <code>unsafe</code> function) turn the four <code>.s</code> files into the 8 proved programs: the 6 core programs (<code>sphincs_verify</code>, <code>memcpy</code>, <code>memset</code>, <code>keccak_f</code>, <code>Hasher::update</code>, <code>Hasher::finalize</code>) and the 2 wrappers (<code>sphincs_verify_bool</code>, <code>sphincs_verify_checked</code>).</li>
+          <li><strong>Closing formally:</strong> 🙅 Verifying a text parser against informal GNU/LLVM assembly syntax is impractical.</li>
+          <li><strong>Closing with a refactor:</strong> 🔧🔧🔧 A decoder proved against a byte-level ISA semantics, with a theorem about the linked bytes, would turn arrows 2, 10 and 11 into untrusted steps for the 8 proved programs. Today no theorem uses the linked bytes.</li>
+          <li><strong>Hardening and testing:</strong> <code>formal/lean_sig_asm/rustc/ingest/faithful.sh</code> prints the 8 programs back with Kraken's printers, assembles them and <code>rustc</code>'s files with <code>clang</code>, and compares the objects function by function (<code>compare.py</code>); it trusts the printers, the assembler and <code>compare.py</code>, and does not compare the panic entries. <code>check-linked-elf-{x64,arm}</code> decodes a linked file and compares it with the programs: an executable check that no theorem uses.</li>
+        </ul>
+      </div>
+
+      <div class="step-card" id="step-3" data-step="3" data-role="untrusted">
+        <p class="step-title">3. <span class="role-untrusted">Symbolic executor</span></p>
+        <ul>
+          <li><strong>Why untrusted:</strong> <code>sym_block</code> (<code>formal/elf/Elf/{X64,Arm}/Sym/Tactic.lean</code>) produces per-block summaries as an untrusted oracle. The kernel checks each step, and arrow 6 proves each symbolic rule sound against Kraken.</li>
+        </ul>
+      </div>
+
+      <div class="step-card" id="step-4" data-step="4" data-role="trusted">
+        <p class="step-title">4. <span class="role-trusted">Kraken ISA and Host semantics</span></p>
+        <ul>
+          <li><strong>What we trust:</strong> Kraken's semantics (<code>Kraken/{X64,AArch64}/Semantics.lean</code>, <code>OmniSemantics.lean</code>) and the single-program <code>Host</code> (<code>Kraken/X64/WP/Host.lean</code>; <code>formal/elf/Elf/Arm/Host.lean</code> for AArch64) capture instruction fetch, registers, flags, memory and termination. The model has no page permissions or faults: <code>require_read_access</code> and <code>require_write_access</code> continue without a condition (<code>Kraken/{X64,AArch64}/OmniSemantics.lean</code>).</li>
+          <li><strong>Closing formally:</strong> 🔧🔧🔧 Given reliable byte-level Lean ISA specifications, prove a single-step simulation from <code>step1</code> to them. A translated specification keeps its source and translator in the TCB.</li>
+          <li><strong>Hardening and testing:</strong> x86-64: <code>diff_kraken_cpu.py</code> and <code>diff_callees_cpu.py</code> compare Kraken with the CPU under <code>ptrace</code> instruction by instruction, and <code>fuzz_kraken_x64.py</code> runs single instructions on the CPU. AArch64: <code>lockstep-arm.sh</code> compares Kraken with the Unicorn emulator instruction by instruction; nothing runs the AArch64 code on AArch64 hardware. Each run fails unless the sites or forms it does not execute are exactly its list in <code>formal/lean_sig_asm/run/sites/</code>. <code>kraken-tests.sh</code> builds Kraken's own tests at the pin, which is a commit on a personal fork.</li>
+        </ul>
+      </div>
+
+      <div class="step-card" id="step-5" data-step="5" data-role="proved">
+        <p class="step-title">5. <span class="role-proved">Permutation instantiated with Keccak-f[1600]</span></p>
+        <ul>
+          <li><strong>Verification reference:</strong> <code>Sphincs.LeanSphincsStronglyUnforgeable</code> (<code>formal/Statement/LeanSphincs.lean</code>, proved by <code>Sphincs.leanSphincsStronglyUnforgeable</code> in <code>formal/lean_sphincs</code>) states strong unforgeability in the random-permutation model for the scheme whose keys, messages and signatures are bytes (<code>32 B</code>, <code>32 B</code>, <code>7740 B</code>). <code>Sphincs.verifyWithKeccak</code>, the function that the machine-code theorems name, is that scheme's <code>verify</code> with the permutation set to <code>LeanVM.Semantics.keccakF1600</code>, by definition. No byte-level lift is necessary. The two results are fields of different records (<code>formal/Statement/Theorems.lean</code> and <code>SphincsAsm.Statement.{X64,Arm}.Theorems</code>); no theorem combines them.</li>
+          <li><strong>Spec intent outside software TCB:</strong> Agreement with informal prose (FIPS 205, FIPS 202, the wire format) and the model of Keccak-f[1600] as a random permutation are outside the proofs.</li>
+          <li><strong>Hardening and testing:</strong> <code>formal/lean_sig_asm/Native/Keccak/Kat.lean</code> proves Keccak-256 known answers with <code>decide +kernel</code>, and <code>check-sphincs-bytes-kat</code> checks the 23 fixed-size EthLib and <code>known_answer.hex</code> vectors against <code>Sphincs.verifyWithKeccak ⟨pk⟩ ⟨msg⟩ ⟨sig⟩</code>.</li>
+        </ul>
+      </div>
+
+      <div class="step-card" id="step-6" data-step="6" data-role="proved">
+        <p class="step-title">6. <span class="role-proved">Symbolic-executor soundness</span></p>
+        <ul>
+          <li><strong>Verification reference:</strong> <code>stepOp_ok</code> and <code>exec_sound</code> (<code>formal/elf/Elf/X64/Sym/Sound.lean</code>, <code>formal/elf/Elf/Arm/Sym/Sound.lean</code>) prove each symbolic instruction rule sound against Kraken's <code>step1</code>.</li>
+        </ul>
+      </div>
+
+      <div class="step-card" id="step-7" data-step="7" data-role="proved">
+        <p class="step-title">7. <span class="role-proved">Block, callee, framing, and wrapper proofs</span></p>
+        <ul>
+          <li><strong>Verification reference:</strong> <code>SphincsAsm.{X64,Arm}.theorems_hold</code> (<code>formal/lean_sig_asm/SphincsAsm/{X64,Arm}.lean</code>) compose the blocks, the five callees, memory framing (<code>Elf.MemMono</code>, <code>Elf.{X64,Arm}.Frame</code>) and the two wrappers on Kraken's <code>Host</code>, <code>Placed</code> and <code>step1</code>. <code>verifyConfined_iff_verifyCorrect</code> proves the confined and full-memory statements equivalent. The AArch64 theorems assume <code>RetOutside</code>: <code>X30</code> is at no directive of the proved functions that the call runs, so the conclusion describes a state after the return. <code>linkedElfVerifyConfined mode</code> is a layout instance: it holds on the <code>Host</code> built from any layout that <code>verify{X64,Arm}Elf</code> accepts, at <code>loadBias = 0</code>, and its proof does not use the ELF bytes. <code>SphincsAsm.Witness.{X64,Arm}.hypotheses_hold_together</code> shows the hypotheses hold together on a real library's layout.</li>
+        </ul>
+      </div>
+
+      <div class="step-card" id="step-8" data-step="8" data-role="proved">
+        <p class="step-title">8. <span class="role-proved">Byte-parser equivalence</span></p>
+        <ul>
+          <li><strong>Verification reference:</strong> <code>NativeRustc.Sphincs.verify_decode_bytes</code> (<code>formal/lean_sig_asm/NativeRustc/Sphincs/Verify.lean</code>) proves that the Rust model of <code>sphincs_verify</code> on byte buffers is <code>verifyFieldsWithKeccak</code> of the decoded inputs, and <code>Native.SphincsVerifier.verifyWithKeccak_mk</code> (<code>formal/lean_sig_asm/Native/Sphincs/Fields.lean</code>) proves that this is <code>Sphincs.verifyWithKeccak</code> of the bytes. The specification takes bytes, so the proofs need no decoder injectivity.</li>
+          <li><strong>Hardening and testing:</strong> <code>bindings/rust/tests/sphincs_stress.rs</code> checks Rust <code>from_bytes</code> and <code>to_bytes</code> round trips.</li>
+        </ul>
+      </div>
+
+      <div class="step-card" id="step-9" data-step="9" data-role="trusted">
+        <p class="step-title">9. <span class="role-trusted">Lean 4 kernel</span></p>
+        <ul>
+          <li><strong>What we trust:</strong> The Lean 4 kernel checks proof terms soundly under <code>propext</code>, <code>Classical.choice</code> and <code>Quot.sound</code>.</li>
+          <li><strong>Closing formally:</strong> Irreducible: the kernel is the floor. Independent kernels (Lean's <a href="https://lean-lang.org/doc/reference/latest/ValidatingProofs/#validating-comparator" target="_blank" rel="noopener"><code>comparator</code></a>) can cross-check a release.</li>
+          <li><strong>Hardening and testing:</strong> <code>#guard_msgs</code> on <code>#print axioms</code> and the workflow's axiom footprint step pin the end theorems to the three axioms. <code>formal/tools/kernel-replay.sh</code> replays every module of <code>formal/elf</code> and <code>formal/lean_sig_asm</code>, and of their Kraken closure, through <code>leanchecker</code>, in <code>check-all.sh</code> and in <code>lean.yml</code>'s nightly and manual runs, not on a pull request. <code>escape-scan.py</code> rejects the text of known escapes, but a text scan cannot rule out a kernel skip built at elaboration time; the replay is the check that does. <code>statement-scan.py</code> checks that the statement files import no proof and that <code>.github/CODEOWNERS</code> names their owners.</li>
+        </ul>
+      </div>
+
+      <div class="step-card" id="step-10" data-step="10" data-role="trusted">
+        <p class="step-title">10. <span class="role-trusted">Assembler and symbol localization</span></p>
+        <ul>
+          <li><strong>What we trust:</strong> <code>clang -c -Wa,-mrelax-relocations=no</code>, <code>llvm-objcopy</code> and <code>llvm-ar</code> (<code>bindings/proved_sphincs/build.rs</code>) encode the <code>.s</code> files into machine bytes, localize the internal symbols, and hide the renamed entries <code>__leanvm_proved_sphincs_verify*</code>.</li>
+          <li><strong>Closing formally:</strong> 🙅 Verifying <code>clang</code>, <code>llvm-objcopy</code> and <code>llvm-ar</code> is impractical.</li>
+          <li><strong>Closing with a refactor:</strong> 🔧🔧🔧 The same proved decoder as arrow 2.</li>
+          <li><strong>Hardening and testing:</strong> <code>build.rs</code> checks <code>SHA256SUMS</code> before it assembles. <code>check-linked-elf-{x64,arm}</code> checks the decoded bytes, the hidden <code>.dynsym</code> entries and the GOT relocations of a linked file.</li>
+        </ul>
+      </div>
+
+      <div class="step-card" id="step-11" data-step="11" data-role="trusted">
+        <p class="step-title">11. <span class="role-trusted">System linker (<code>--no-relax</code>)</span></p>
+        <ul>
+          <li><strong>What we trust:</strong> <code>ld</code> or <code>lld</code> keeps the proved bytes, resolves calls to local targets, maps <code>.rodata</code> read-only, keeps <code>PT_GNU_STACK</code> non-executable, and places the x86-64 GOT slots under <code>PT_GNU_RELRO</code>. Without <code>-Wl,--no-relax</code>, GNU <code>ld</code> rewrites the x86-64 <code>mov sym@GOTPCREL(%rip)</code> loads to <code>lea</code>, and <code>lld</code> rewrites AArch64 <code>adrp; add</code> pairs to <code>nop; adr</code>; Zig rejects the flag.</li>
+          <li><strong>Closing formally:</strong> 🙅 Verifying <code>ld</code> or <code>lld</code> is impractical.</li>
+          <li><strong>Closing with a refactor:</strong> 🔧🔧🔧 The same proved decoder as arrow 2, or a proof of the relaxed forms.</li>
+          <li><strong>Hardening and testing:</strong> The release workflow checks every Linux artifact that holds the proved code with the strict checker before it publishes, except the Java and .NET AArch64 library, which Zig links and which is checked with <code>--allow-aarch64-adrp-relax</code>: the proofs do not cover an accepted relaxed file. The checker also rejects a second copy of a proved entry, requires a call from outside the proved code to each selected wrapper (a check that the call exists, not that it runs), and checks AArch64 segments at 64 KiB pages. Open: a plain <code>go build</code> with GNU <code>ld</code> on x86-64, Zig with <code>lld</code> on AArch64, and a Rust crate that depends on <code>lean-pq</code> without the flag. Tests: <code>BinaryTest</code> theorems, <code>run/test-check-linked-elf-lean.py</code>, <code>run/fuzz-elf-decoders.py</code>.</li>
+        </ul>
+      </div>
+
+      <div class="step-card" id="step-12" data-step="12" data-role="trusted">
+        <p class="step-title">12. <span class="role-trusted">Outer bindings FFI glue</span></p>
+        <ul>
+          <li><strong>What we trust:</strong> The wrappers <code>sphincs_verify_bool</code> and <code>sphincs_verify_checked</code> are proved. The shell around them is trusted: <code>bindings/proved_sphincs/src/lib.rs</code>, <code>bindings/native/src/lib.rs</code>, and each language's FFI layer.</li>
+          <li><strong>Closing formally:</strong> 🔧 Verify the remaining Rust glue; the Go, Python, Node.js, JVM and .NET runtimes stay outside Lean.</li>
+          <li><strong>Hardening and testing:</strong> Each binding's tests. <code>run/assert-proved-entry.sh</code> checks that one run of a binary enters a proved wrapper, on the binaries that the workflows run.</li>
+        </ul>
+      </div>
+
+      <div class="step-card" id="step-13" data-step="13" data-role="trusted">
+        <p class="step-title">13. <span class="role-trusted">OS dynamic loader</span></p>
+        <ul>
+          <li><strong>What we trust:</strong> Linux <code>ld.so</code> and the kernel map the segments with their permissions, apply one load bias, fill the x86-64 GOT slots before entry, and the caller supplies a readable and writable stack of <code>22,320</code> bytes on x86-64 (plus the return address) and <code>22,208</code> bytes on AArch64 for the wrappers.</li>
+          <li><strong>Closing formally:</strong> 🙅 Formalizing <code>ld.so</code> and virtual memory is impractical here.</li>
+          <li><strong>Closing with a refactor:</strong> 🔧 A static link with no GOT relocations removes <code>ld.so</code> from this path, not the kernel's page mapping.</li>
+          <li><strong>Hardening and testing:</strong> The theorems hold at <code>loadBias = 0</code>. <code>run/capture_live_snapshot.py</code> records a live process's load bias, GOT values and entry registers, and <code>run/elf_witness.py</code> has the kernel check the fields <code>verifyCorrect</code> and <code>verifyConfined</code> of <code>theorems_hold</code> on a <code>Host</code> at those addresses, for the native library and a Go caller in CI. <code>run/check-stack-budget.py</code> checks the bindings' copies of the stack budget against the Lean values.</li>
+        </ul>
+      </div>
+
+      <div class="step-card" id="step-14" data-step="14" data-role="trusted">
+        <p class="step-title">14. <span class="role-trusted">Executes on CPU</span></p>
+        <ul>
+          <li><strong>What we trust:</strong> Execution is sequential, in 64-bit user mode: no other thread writes the inputs, the stack or the GOT during the call; a signal leaves the x86-64 red zone (the leaf <code>keccak_f</code> stores down to <code>-128(%rsp)</code>) and the AArch64 frame below <code>x29</code> alone; the caller does not keep state in AArch64 <code>x18</code>, which the code writes; no BTI trap or linker veneer.</li>
+          <li><strong>Closing formally:</strong> 🙅 Formalizing a preemptive OS and a concurrent runtime is impractical here.</li>
+          <li><strong>Closing with a refactor:</strong> 🔧 Emit AArch64 <code>bti c</code> landing pads, and copy inputs into memory that no other thread can write.</li>
+          <li><strong>Hardening and testing:</strong> <code>run/diff_kraken_cpu.py</code> runs the linked library with a guarded stack and read-only input buffers between guard pages. <code>check-linked-elf-{x64,arm}</code> checks that the code is not writable and the stack not executable.</li>
+        </ul>
+      </div>
+
+      <div class="step-card" id="step-15" data-step="15" data-role="trusted">
+        <p class="step-title">15. <span class="role-trusted">Kraken simulates vendor ISA</span></p>
+        <ul>
+          <li><strong>What we trust:</strong> On the operations of the 8 proved programs, Kraken's <code>step1</code> agrees with the vendor ISA specification (Intel SDM and AMD APM; Arm ARM), and no step that Kraken allows traps on hardware.</li>
+          <li><strong>Closing formally:</strong> 🔧🔧🔧 Given reliable formal ISA specifications, prove single-step refinement of Kraken's semantics of these operations against them.</li>
+          <li><strong>Hardening and testing:</strong> x86-64: the CPU locksteps and the single-instruction fuzzer of arrow 4, each held to its committed coverage list. AArch64: the lockstep against the Unicorn emulator; no comparison with AArch64 hardware.</li>
+        </ul>
+      </div>
+
+      <div class="step-card" id="step-16" data-step="16" data-role="trusted">
+        <p class="step-title">16. <span class="role-trusted">Physical silicon implements vendor ISA</span></p>
+        <ul>
+          <li><strong>What we trust:</strong> x86-64 and AArch64 processors implement their ISA specifications without errata or transient faults.</li>
+          <li><strong>Closing formally:</strong> Irreducible today: commercial silicon is closed and unverified.</li>
+          <li><strong>Hardening and testing:</strong> The x86-64 locksteps and fuzzer vectors run on physical x86-64 processors. Nothing runs the AArch64 checks on AArch64 hardware.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <script>
+    (async function () {
+      const frame = document.getElementById('pz-frame');
+      const stage = document.getElementById('pz-stage');
+      const paneRight = document.getElementById('pane-right');
+      const diagramEl = document.getElementById('pipeline-diagram');
+
+      let z = 1, x = 0, y = 0, activeStep = 0;
+      const pointers = new Map();
+      let moved = false;
+      let panStartX = 0, panStartY = 0, panOriginX = 0, panOriginY = 0;
+      let pinchStartDist = 1, pinchStartZ = 1, pinchWorldX = 0, pinchWorldY = 0;
+
+      const nodeArrows = {
+        SRC: [1], ASM: [1, 2, 10], AST: [2, 3, 4], SYMOUT: [3, 6],
+        SEM: [4, 7, 15], SUF: [5], SPEC: [5, 8], PROOFTERM: [6, 7, 8, 9],
+        THM: [9], ARCHIVE: [10, 11], ELF: [11, 12, 13], BIND: [12],
+        PROC: [13, 14], EXEC: [14, 16], VENDOR: [15, 16]
+      };
+
+      function applyTransform(animate) {
+        stage.style.transition = animate ? 'transform 220ms ease-out' : '';
+        stage.style.transform = `translate(${x}px, ${y}px) scale(${z})`;
+      }
+
+      function getSvgParts() {
+        const svg = frame.querySelector('svg');
+        if (!svg) return { svg: null, paths: [], labels: [] };
+        const paths = svg.querySelectorAll('.edgePaths path.flowchart-link, .edgePaths path[id^="L_"], .edgePaths path[id^="L-"], .edgePaths g.edgePath path.path');
+        const labels = svg.querySelectorAll('g.edgeLabel');
+        return { svg, paths, labels };
+      }
+
+      function findStepTarget(n) {
+        const { paths, labels } = getSvgParts();
+        for (let j = 0; j < labels.length; j++) {
+          const m = (labels[j].textContent || '').trim().match(/^(\d+)\./);
+          if (m ? parseInt(m[1], 10) === n : (j === n - 1)) return labels[j];
+        }
+        return paths[n - 1] || null;
+      }
+
+      function zoomAround(nz, mx, my, animate) {
+        const clamped = Math.min(4, Math.max(0.1, nz));
+        const k = clamped / z;
+        x = mx - (mx - x) * k;
+        y = my - (my - y) * k;
+        z = clamped;
+        applyTransform(animate);
+      }
+
+      function fitDiagram(animate) {
+        const { svg } = getSvgParts();
+        if (!svg) return;
+        stage.style.transition = 'none';
+        void stage.offsetWidth;
+        const sr = stage.getBoundingClientRect();
+        const r = svg.getBoundingClientRect();
+        const w = r.width / z;
+        const h = r.height / z;
+        if (!w || !h) return;
+        const ox = (r.left - sr.left) / z;
+        const oy = (r.top - sr.top) / z;
+        const pad = frame.clientWidth < 600 ? 14 : 28;
+        const nz = Math.min((frame.clientWidth - pad) / w, (frame.clientHeight - pad) / h, 1.8);
+        z = Math.max(0.1, nz);
+        x = (frame.clientWidth - w * z) / 2 - ox * z;
+        y = (frame.clientHeight - h * z) / 2 - oy * z;
+        applyTransform(animate);
+      }
+
+      function focusElement(target, targetZoom, animate, yBias) {
+        if (!target) return;
+        stage.style.transition = 'none';
+        void stage.offsetWidth;
+        const fr = frame.getBoundingClientRect();
+        const tr = target.getBoundingClientRect();
+        const cx = tr.left + tr.width / 2 - fr.left;
+        const cy = tr.top + tr.height / 2 - fr.top;
+        const lx = (cx - x) / z;
+        const ly = (cy - y) / z;
+        z = Math.min(4, Math.max(0.1, targetZoom));
+        x = fr.width / 2 - lx * z;
+        y = fr.height * (yBias || 0.5) - ly * z;
+        applyTransform(animate);
+      }
+
+      function focusReadableView(exactZoom, animate) {
+        const { svg } = getSvgParts();
+        if (!svg) return;
+        const target = activeStep ? findStepTarget(activeStep) : (svg.querySelector('g.node[id*="SRC"]') || findStepTarget(1));
+        if (target) {
+          focusElement(target, exactZoom, animate, activeStep ? 0.5 : 0.32);
+        } else {
+          fitDiagram(animate);
+        }
+      }
+
+      function highlightStep(n) {
+        activeStep = n;
+        const { paths, labels } = getSvgParts();
+        let target = null;
+        paths.forEach((p, i) => {
+          const hit = (i === n - 1);
+          p.classList.toggle('svg-active', hit);
+          if (hit && !target) target = p;
+        });
+        labels.forEach((lbl, j) => {
+          const m = (lbl.textContent || '').trim().match(/^(\d+)\./);
+          const hit = m ? parseInt(m[1], 10) === n : (j === n - 1);
+          lbl.classList.toggle('svg-active', hit);
+          if (hit) target = lbl;
+        });
+        paneRight.querySelectorAll('.step-card').forEach((card) => {
+          card.classList.toggle('is-active', parseInt(card.dataset.step, 10) === n);
+        });
+        history.replaceState(null, '', '#step-' + n);
+        return target;
+      }
+
+      function snapListTo(n, instant) {
+        const item = document.getElementById('step-' + n);
+        if (!item) return;
+        const head = paneRight.querySelector('.pane-right-head');
+        const pad = (head ? head.offsetHeight : 0) + 18;
+        const top = item.getBoundingClientRect().top - paneRight.getBoundingClientRect().top + paneRight.scrollTop - pad;
+        paneRight.scrollTo({ top: Math.max(0, top), behavior: instant ? 'auto' : 'smooth' });
+      }
+
+      function snapGraphTo(target) {
+        if (!target) return;
+        const isSmall = frame.clientWidth < 600;
+        const nz = isSmall
+          ? (z < 0.68 ? 0.78 : (z > 1.35 ? 1.0 : z))
+          : (z < 0.95 ? 1.15 : (z > 2.2 ? 1.4 : z));
+        focusElement(target, nz, true, 0.5);
+      }
+
+      mermaid.initialize({
+        startOnLoad: false,
+        theme: 'dark',
+        themeVariables: {
+          darkMode: true,
+          background: '#0f172a',
+          edgeLabelBackground: '#0f172a',
+          tertiaryColor: '#0f172a',
+          clusterBkg: '#0b1526',
+          clusterBorder: '#334155',
+          lineColor: '#94a3b8'
+        },
+        securityLevel: 'loose',
+        flowchart: { useMaxWidth: false, htmlLabels: true }
+      });
+      await mermaid.run({ nodes: [diagramEl] });
+      if (frame.clientWidth < 600) {
+        focusReadableView(0.75, false);
+      } else {
+        fitDiagram(false);
+      }
+
+      frame.addEventListener('wheel', (event) => {
+        event.preventDefault();
+        const fr = frame.getBoundingClientRect();
+        const mx = event.clientX - fr.left;
+        const my = event.clientY - fr.top;
+        zoomAround(z * (event.deltaY < 0 ? 1.15 : 0.87), mx, my, false);
+      }, { passive: false });
+
+      function startSinglePan(p) {
+        panStartX = p.x;
+        panStartY = p.y;
+        panOriginX = x;
+        panOriginY = y;
+      }
+
+      function startPinch() {
+        const pts = Array.from(pointers.values());
+        const fr = frame.getBoundingClientRect();
+        const mx = (pts[0].x + pts[1].x) / 2 - fr.left;
+        const my = (pts[0].y + pts[1].y) / 2 - fr.top;
+        pinchStartDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
+        pinchStartZ = z;
+        pinchWorldX = (mx - x) / z;
+        pinchWorldY = (my - y) / z;
+      }
+
+      frame.addEventListener('pointerdown', (event) => {
+        if (event.target.closest('.pz-bar')) return;
+        if (event.pointerType === 'mouse' && event.button !== 0) return;
+        pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+        if (pointers.size === 1) {
+          moved = false;
+          startSinglePan({ x: event.clientX, y: event.clientY });
+        } else if (pointers.size === 2) {
+          moved = true;
+          startPinch();
+        }
+      });
+
+      frame.addEventListener('pointermove', (event) => {
+        if (!pointers.has(event.pointerId)) return;
+        pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+        if (pointers.size === 1) {
+          const dx = event.clientX - panStartX;
+          const dy = event.clientY - panStartY;
+          if (!moved) {
+            if (Math.hypot(dx, dy) < 6) return;
+            moved = true;
+            try { frame.setPointerCapture(event.pointerId); } catch (_) {}
+          }
+          x = panOriginX + dx;
+          y = panOriginY + dy;
+          applyTransform(false);
+        } else if (pointers.size >= 2) {
+          const pts = Array.from(pointers.values());
+          const fr = frame.getBoundingClientRect();
+          const mx = (pts[0].x + pts[1].x) / 2 - fr.left;
+          const my = (pts[0].y + pts[1].y) / 2 - fr.top;
+          const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
+          z = Math.min(4, Math.max(0.1, pinchStartZ * (dist / pinchStartDist)));
+          x = mx - pinchWorldX * z;
+          y = my - pinchWorldY * z;
+          applyTransform(false);
+        }
+      });
+
+      function endPointer(event) {
+        pointers.delete(event.pointerId);
+        if (pointers.size === 1) {
+          const [remaining] = Array.from(pointers.values());
+          startSinglePan(remaining);
+        } else if (pointers.size >= 2) {
+          startPinch();
+        }
+      }
+      frame.addEventListener('pointerup', endPointer);
+      frame.addEventListener('pointercancel', endPointer);
+
+      frame.addEventListener('click', (event) => {
+        if (event.target.closest('.pz-bar')) return;
+        if (moved) { moved = false; return; }
+        const { svg, paths } = getSvgParts();
+        if (!svg) return;
+        const t = event.target;
+        let n = 0;
+
+        const gl = t.closest && t.closest('g.edgeLabel');
+        if (gl) {
+          const m = (gl.textContent || '').trim().match(/^(\d+)\./);
+          if (m) n = parseInt(m[1], 10);
+        }
+        if (!n) {
+          const ep = t.closest && (t.closest('path.flowchart-link') || t.closest('path[id^="L_"]') || t.closest('path[id^="L-"]') || t.closest('g.edgePath'));
+          if (ep) {
+            const p = ep.tagName.toLowerCase() === 'path' ? ep : ep.querySelector('path.path');
+            const idx = Array.prototype.indexOf.call(paths, p);
+            if (idx >= 0) n = idx + 1;
+          }
+        }
+        if (!n) {
+          const nd = t.closest && t.closest('g.node');
+          if (nd && nd.id) {
+            const nid = nd.id.replace(/^flowchart-/, '').replace(/-\d+$/, '');
+            const arr = nodeArrows[nid];
+            if (arr) {
+              const pos = arr.indexOf(activeStep);
+              n = arr[(pos + 1) % arr.length];
+            }
+          }
+        }
+        if (!n) return;
+        highlightStep(n);
+        snapListTo(n);
+      });
+
+      paneRight.addEventListener('click', (event) => {
+        if (event.target.closest && event.target.closest('a')) return;
+        const card = event.target.closest && event.target.closest('.step-card');
+        if (!card) return;
+        if (window.getSelection && window.getSelection().toString()) return;
+        const n = parseInt(card.dataset.step, 10);
+        if (!n) return;
+        const target = highlightStep(n);
+        snapGraphTo(target);
+      });
+
+      document.getElementById('btn-zoom-in').addEventListener('click', () => {
+        zoomAround(z * 1.3, frame.clientWidth / 2, frame.clientHeight / 2, true);
+      });
+      document.getElementById('btn-zoom-out').addEventListener('click', () => {
+        zoomAround(z / 1.3, frame.clientWidth / 2, frame.clientHeight / 2, true);
+      });
+      document.getElementById('btn-fit').addEventListener('click', () => fitDiagram(true));
+      document.getElementById('btn-100').addEventListener('click', () => {
+        focusReadableView(frame.clientWidth < 600 ? 0.85 : 1.0, true);
+      });
+
+      window.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') { fitDiagram(true); return; }
+        if (event.key === 'ArrowDown' || event.key === 'j') {
+          const n = activeStep ? Math.min(16, activeStep + 1) : 1;
+          const target = highlightStep(n);
+          snapListTo(n);
+          snapGraphTo(target);
+        } else if (event.key === 'ArrowUp' || event.key === 'k') {
+          const n = activeStep ? Math.max(1, activeStep - 1) : 1;
+          const target = highlightStep(n);
+          snapListTo(n);
+          snapGraphTo(target);
+        }
+      });
+
+      const hashMatch = location.hash.match(/^#step-(\d+)$/);
+      if (hashMatch) {
+        const n = parseInt(hashMatch[1], 10);
+        if (n >= 1 && n <= 16) {
+          const target = highlightStep(n);
+          snapListTo(n, true);
+          snapGraphTo(target);
+        }
+      }
+    })();
+  </script>
+</body>
+</html>

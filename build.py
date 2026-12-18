@@ -5,7 +5,7 @@ python3 doc/site/formal/build.py [--data DIR] [--out FILE]
 
 Every cited path and declaration is read through `gh api` at the commit that the data pins. A path
 or declaration that is missing there fails the build, so the site cannot drift from the code it
-cites. Fetched files are cached in .cache/, and Mermaid is downloaded once into vendor/.
+cites. Fetched files are cached in .cache/. `npm run build` runs this script, then Vite.
 """
 
 import argparse
@@ -19,12 +19,9 @@ import shutil
 import subprocess
 import sys
 import time
-import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.path.join(HERE, ".cache")
-MERMAID_URL = "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"
-MERMAID = os.path.join(HERE, "vendor", "mermaid.min.js")
 LEANVM = "leanEthereum/leanVM"
 TEMPLATE = re.compile(r"\{(\w+)\}")
 VAR_TABLES = ("vars", "archVars", "pairVars")
@@ -215,15 +212,6 @@ def main():
     if shutil.which("gh") is None:
         print("error: gh not found; install the GitHub CLI and run gh auth login", file=sys.stderr)
         sys.exit(2)
-
-    if not os.path.exists(MERMAID):
-        os.makedirs(os.path.dirname(MERMAID), exist_ok=True)
-        try:
-            urllib.request.urlretrieve(MERMAID_URL, MERMAID + ".part")
-        except OSError as e:
-            print(f"error: cannot download {MERMAID_URL}: {e}", file=sys.stderr)
-            sys.exit(1)
-        os.replace(MERMAID + ".part", MERMAID)
 
     def load(rel):
         with open(os.path.join(args.data, rel), encoding="utf-8") as f:
