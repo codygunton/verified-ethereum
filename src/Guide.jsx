@@ -1,3 +1,4 @@
+import {useRef, useState} from 'react';
 import {GH, LEANVM, gen, rel, ver, source} from './lib.js';
 
 export const names = {sphincs: 'leanSPHINCS', xmss: 'leanXMSS', vm: 'leanVM'};
@@ -59,24 +60,80 @@ export function DocumentHeader({scheme, role, tab, parts, page}) {
   </header>;
 }
 
+function LineComparison({section, lean}) {
+  const [selection, select] = useState(null);
+  const panes = useRef({});
+  const other = side => side === 'Python' ? 'Lean' : 'Python';
+
+  function reveal(side, n) {
+    const pane = panes.current[side];
+    const row = pane.querySelector(`[data-number="${n}"]`);
+    pane.scrollTop = row.offsetTop - (pane.clientHeight - row.offsetHeight) / 2;
+  }
+
+  function choose(side, n) {
+    if (selection?.side === side && selection.n === n) return select(null);
+    const targets = section.links[side][n];
+    select({side, n, targets});
+    if (Array.isArray(targets)) reveal(other(side), targets[0]);
+  }
+
+  function pane(side, file, excerpt) {
+    const links = section.links[side];
+    const excerpts = excerpt.extra ? [excerpt, excerpt.extra] : [excerpt];
+    return <article>
+      <header><strong>{side}</strong><a href={excerpt.url}>{file} ↗</a></header>
+      <div className="line-pane" ref={el => { panes.current[side] = el; }}>
+        {excerpts.map(part => <div key={part.start}>
+          {part !== excerpt && <a className="omission" href={part.url}>… Continue at line {part.start} ↗</a>}
+          {part.lines.map((text, i) => {
+            const n = part.start + i;
+            if (!text.trim()) return <br key={n}/>;
+            const active = selection?.side === side && selection.n === n;
+            const related = selection?.side !== side && Array.isArray(selection?.targets) && selection.targets.includes(n);
+            const hint = Array.isArray(links[n]) ? `${other(side)} ${links[n].join(', ')}` : links[n];
+            return <button key={n} type="button" data-number={n} aria-pressed={active} title={hint}
+              className={related ? 'related' : ''} onClick={() => choose(side, n)}>
+              <span>{n}</span><code>{text}</code>
+            </button>;
+          })}
+        </div>)}
+      </div>
+    </article>;
+  }
+
+  return <div className="comparison">
+    <p>{section.summary}</p>
+    <div className="mapping" aria-live="polite">
+      {!selection ? 'Select a line on either side to highlight related lines. These links are a reading aid, not a proof.' : <>
+        <strong>{selection.side} {selection.n}</strong> →
+        {Array.isArray(selection.targets) ? <>{other(selection.side)} {selection.targets.map(n =>
+          <button key={n} onClick={() => reveal(other(selection.side), n)}>{n}</button>)}</> : selection.targets}
+        <button className="clear" onClick={() => select(null)}>Clear</button>
+      </>}
+    </div>
+    <div className="code-pair">{pane('Python', section.path, section)}{pane('Lean', section.formal, lean)}</div>
+  </div>;
+}
+
 export function SpecViewer({scheme, selected, Listing}) {
   const spec = gen.specs[scheme], {sections} = spec;
   const current = sections.find(s => s.decl === selected) || sections[0];
   const lean = gen.statements[source(spec, {...spec, path: current.formal, decl: current.decl}, {}).key];
-  return <section className="wrap spec">
+  return <section className={`wrap spec${current.links ? ' xwide' : ''}`}>
     <nav aria-label="Specification correspondences">{sections.map((s, i) => <a key={s.decl} aria-current={current === s ? 'page' : undefined}
       href={`#/${scheme}/protocol/spec/${s.decl}`}><span className="num">0{i+1}</span> {s.title}</a>)}</nav>
-    <div className="pair">
-      <article><p className="eyebrow">{scheme === 'vm' ? 'Literate specification' : 'Reading guide'}</p>
+    {current.links ? <LineComparison key={current.decl} section={current} lean={lean}/> : <div className="pair">
+      <article><p className="eyebrow">Literate specification</p>
         <h2>{current.title}</h2><p>{current.summary}</p>
-        {scheme === 'vm' && !/[\\$]/.test(current.lines[0]) && <blockquote>{current.lines[0]}</blockquote>}
+        {!/[\\$]/.test(current.lines[0]) && <blockquote>{current.lines[0]}</blockquote>}
         <p className="sources"><a href={current.url}>{current.path} : {current.start} ↗</a></p>
-        <details><summary>{scheme === 'vm' ? 'Original TeX' : 'Reference signer in Python'}</summary><Listing g={current}/></details>
+        <details><summary>Original TeX</summary><Listing g={current}/></details>
       </article>
       <article><p className="eyebrow">Formal specification / Lean</p>
         <h3><a href={lean.url}><code>{current.decl}</code> ↗</a></h3><Listing g={lean}/>
       </article>
-    </div>
+    </div>}
   </section>;
 }
 

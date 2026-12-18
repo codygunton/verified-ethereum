@@ -25,6 +25,7 @@
     "commit": "627950c605b243fa4abbf5942ec8037e30951586",
     "sections": [
       {"title": "Key derivation", "path": "evm/xmss.py", "match": "def keys(S, first=0, last=2**H - 1):",
+       "also": "def keygen_range(S, first, last):",
        "formal": "formal/Scheme/Spec.lean", "decl": "leanXMSS.Spec.keygen",
        "summary": "P and the randomizer's secret come from one SHAKE256 call that binds the first and last leaf index. Over every leaf index (0 to 2^32 - 1) this is the derivation in Lean's keygen, which then hashes all 2^32 one-time keys into the root. The Python keygen_range builds a pruned key over a smaller range; that is outside the specification."},
       {"title": "WOTS+C digits", "path": "evm/xmss.py", "match": "def digits(P, root, e, m, R):",

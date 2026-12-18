@@ -234,6 +234,31 @@ def passage(lines, match, path):
     return start + 1, end
 
 
+def link_lines(section, lean, mapping):
+    """The authored map runs from Python to Lean. A string explains a Python-only line."""
+    def numbers(excerpt):
+        return {n for n, text in enumerate(excerpt["lines"], excerpt["start"]) if text.strip()}
+
+    python_lines = numbers(section)
+    if "extra" in section:
+        python_lines.update(numbers(section["extra"]))
+    reverse = {n: [] for n in numbers(lean)}
+    decl = section["decl"]
+    if set(mapping) != {str(n) for n in python_lines}:
+        sys.exit(f"error: {decl}: Python line map does not match the pinned source")
+    for n, targets in mapping.items():
+        if isinstance(targets, str) and targets.strip():
+            continue
+        if not isinstance(targets, list) or not targets or any(t not in reverse for t in targets):
+            sys.exit(f"error: {decl}: invalid Lean targets for Python line {n}")
+        for target in targets:
+            reverse[target].append(int(n))
+    for n, targets in reverse.items():
+        if not targets:
+            sys.exit(f"error: {decl}: missing Python correspondence for Lean line {n}")
+    section["links"] = {"Python": mapping, "Lean": reverse}
+
+
 def register_pages(specs, pages, release, sources):
     def add(ref, statement=False):
         repo, rev, path = ref["repo"], ref["commit"], ref["path"]
@@ -357,6 +382,7 @@ def main():
             a, b = span(lines, d)
             statements[k] = {"url": f"{base}#L{a}-L{b}", "start": a, "lines": lines[a - 1:b]}
 
+    mappings = load("lines.json")
     for spec in specs.values():
         repo, rev = spec["repo"], spec["commit"]
         for section in spec["sections"]:
@@ -365,9 +391,21 @@ def main():
             if text is None:
                 sys.exit(f"error: could not read {path} at {rev}")
             lines = text.splitlines()
-            a, b = passage(lines, section["match"], path)
-            section.update(start=a, lines=lines[a - 1:b],
-                           url=f"https://github.com/{repo}/blob/{rev}/{path}#L{a}-L{b}")
+            def excerpt(match):
+                a, b = passage(lines, match, path)
+                return dict(start=a, lines=lines[a - 1:b],
+                            url=f"https://github.com/{repo}/blob/{rev}/{path}#L{a}-L{b}")
+
+            section.update(excerpt(section["match"]))
+            if "also" in section:
+                section["extra"] = excerpt(section["also"])
+            if path.endswith(".py"):
+                decl = section["decl"]
+                key = f"{repo}@{rev}:{section['formal']}#{decl}"
+                if key in statements:
+                    link_lines(section, statements[key], mappings.pop(decl, {}))
+    if mappings:
+        errors.append(f"error: unused line maps: {', '.join(mappings)}")
 
     for r in production["refs"]:
         repo, rev, path = r["repo"], r["commit"], r["path"]
