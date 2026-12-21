@@ -1,11 +1,11 @@
 {
-  "name": "leanvm-formal-site",
+  "name": "verified-ethereum",
   "private": true,
   "type": "module",
   "scripts": {
     "data": "python3 build.py",
     "build": "python3 build.py && vite build",
-    "dev": "vite",
+    "dev": "python3 build.py && vite",
     "preview": "vite preview"
   },
   "dependencies": {

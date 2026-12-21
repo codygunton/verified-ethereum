@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check the site's data against GitHub at the pinned commits and write generated.json.
 
-python3 doc/site/formal/build.py [--data DIR] [--out FILE]
+python3 build.py [--data DIR] [--out FILE]
 
 Every cited path and declaration is read through `gh api` at the commit that the data pins. A path
 or declaration that is missing there fails the build. This checks references, not the claims
