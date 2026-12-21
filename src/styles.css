@@ -95,6 +95,23 @@ code { font: .89em/1.4 var(--mono); letter-spacing: 0; }
 .directory header p { margin-top: 14px; font-size: 1.1rem; }
 .directory section + section { margin-top: 50px; }
 .directory h2 { margin-bottom: 13px; font-size: 2.2rem; }
+.overview-heading, .key { display: flex; align-items: center; flex-wrap: wrap; }
+.overview-heading { justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+.overview-heading h2 { margin: 0; }
+.key { gap: 8px 20px; color: var(--soft); font-size: .82rem; }
+.key span { display: inline-flex; align-items: center; gap: 7px; }
+.overview [data-level=proved] { --mark: var(--teal); }
+.overview [data-level=partial] { --mark: repeating-linear-gradient(115deg, var(--teal) 0 3px, var(--line) 3px 6px); }
+.overview [data-level=tested] { --mark: #bf8333; }
+.key span::before, .milestone::before { content: ''; display: block; background: var(--mark); height: 5px; border-radius: 2px; }
+.key span::before { width: 23px; }
+.overview .index-row { align-items: center; }
+.overview .index-links { gap: 6px; }
+.milestone { display: block; color: var(--ink); }
+.milestone::before { margin-bottom: 8px; }
+.milestone span { display: block; font-size: .82rem; font-weight: 430; color: var(--soft); }
+.milestone:hover { color: var(--teal); text-decoration: none; }
+.milestone:hover span { color: var(--ink); }
 .index-row { display: grid; grid-template-columns: 23% 1fr; align-items: baseline; gap: 14px; padding: 16px 0; border-top: 1px solid var(--line); }
 .index-links { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px; font-weight: 510; }
 .index-links:has(:nth-child(5)) { grid-template-columns: repeat(auto-fill,minmax(100px,1fr)); }
@@ -249,6 +266,10 @@ iframe { width: 100%; display: block; border: none; height: calc(100dvh - var(--
   .directory header { padding: 38px 0; }
   .directory h1 { font-size: clamp(2.45rem,9vw,3.3rem); }
   .directory section + section { margin-top: 38px; }
+  .overview .index-links { gap: 16px 12px; }
+  .key { gap: 6px 12px; font-size: .76rem; }
+  .key span::before { width: 16px; }
+  .milestone span { font-size: .76rem; }
   .index-row { grid-template-columns: 1fr; gap: 10px; }
   .index-links, .index-links:has(:nth-child(5)), .dropdown .index-links:has(:nth-child(5)) { grid-template-columns: 1fr 1fr; gap: 8px; }
   .integration td, .integration th, .integration thead th { font-size: clamp(.73rem, 3.5vw, .9rem); padding-right: 4px; }

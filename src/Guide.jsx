@@ -18,7 +18,8 @@ export function Update() {
 const directory = {
   Components: Object.entries(names).map(([key, name]) => ({
     name, links: ['protocol', 'prover', 'verifier', key === 'vm' ? 'guest' : 'contract']
-      .map(role => ({label: labels[role], href: `#/${key}/${role}`})),
+      .map(role => ({label: labels[role], href: `#/${key}/${role}`,
+        evidence: site.overview[key === 'vm' ? 'vm' : 'signatures'][role]})),
   })),
   Artifacts: ['Consensus', 'Execution'].map(layer => ({
     name: layer, links: Object.entries(gen.clients).filter(([, client]) => client.layer === layer)
@@ -26,11 +27,20 @@ const directory = {
   })),
 };
 
-function Links({section}) {
+const levels = {proved: 'Proved', partial: 'Partial proof', tested: 'Tested only'};
+
+function Links({section, overview = false}) {
   return directory[section].map(({name, links}) =>
     <div className="index-row" key={name}>
       <h3>{name}</h3>
-      <div className="index-links">{links.map(({href, label}) => <a key={href} href={href}>{label}</a>)}</div>
+      <div className="index-links">{links.map(({href, label, evidence}) => {
+        if (!overview) return <a key={href} href={href}>{label}</a>;
+        const [level, scope] = evidence;
+        return <a className="milestone" data-level={level} key={href} href={href}
+          aria-label={`${label}: ${levels[level]}, ${scope}`}>
+          {label}<span>{scope}</span>
+        </a>;
+      })}</div>
     </div>);
 }
 
@@ -52,8 +62,15 @@ export function Directory() {
   return <div className="wrap directory">
     <header><h1>Verified <em>Ethereum</em></h1>
       <p>Tracking formal verification of Ethereum protocols, their verified implementations, and the integration of these into client software</p></header>
-    {Object.keys(directory).map(section =>
-      <section key={section}><h2>{section}</h2><Links section={section}/></section>)}
+    <section className="overview">
+      <div className="overview-heading">
+        <h2>Components</h2>
+        <div className="key">{Object.entries(levels).map(([level, text]) =>
+          <span key={level} data-level={level}>{text}</span>)}</div>
+      </div>
+      <Links section="Components" overview/>
+    </section>
+    <section><h2>Artifacts</h2><Links section="Artifacts"/></section>
   </div>;
 }
 
