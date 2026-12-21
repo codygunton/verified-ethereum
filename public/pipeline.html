@@ -2,11 +2,15 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
+  <meta name="darkreader-lock" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="robots" content="noindex, nofollow" />
   <title>Kraken and leanSPHINCS Verification Pipeline</title>
   <style>
     *, *::before, *::after { box-sizing: border-box; }
+    @media (prefers-color-scheme: dark) {
+      html { filter: invert(1) hue-rotate(180deg); }
+    }
     html, body {
       margin: 0;
       padding: 0;
@@ -592,8 +596,7 @@ flowchart TD
       let panStartX = 0, panStartY = 0, panOriginX = 0, panOriginY = 0;
       let pinchStartDist = 1, pinchStartZ = 1, pinchWorldX = 0, pinchWorldY = 0;
 
-      const graph = configure();
-      const nodeArrows = graph ?? {
+      const nodeArrows = configure() ?? {
         SRC: [1], ASM: [1, 2, 10], AST: [2, 3, 4], SYMOUT: [3, 6],
         SEM: [4, 7, 15], SUF: [5], SPEC: [5, 8], PROOFTERM: [6, 7, 8, 9],
         THM: [9], ARCHIVE: [10, 11], ELF: [11, 12, 13], BIND: [12],
@@ -735,9 +738,9 @@ flowchart TD
         flowchart: { useMaxWidth: false, htmlLabels: true }
       });
       await mermaid.run({ nodes: [diagramEl] });
+      await document.fonts.ready;
       fitDiagram(false);
-      if (graph && z < 0.7) focusReadableView(0.85, false);
-      if (!graph && frame.clientWidth < 600) focusReadableView(0.75, false);
+      window.addEventListener('resize', () => fitDiagram(false));
 
       frame.addEventListener('wheel', (event) => {
         event.preventDefault();

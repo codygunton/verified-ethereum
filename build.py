@@ -361,6 +361,9 @@ def main():
             return json.load(f)
 
     site = load("site.json")
+    latest = (gh(f"repos/{LEANVM}/releases/latest", "--jq", ".tag_name") or "").strip()
+    if not latest.startswith("bindings-v"):
+        sys.exit("error: cannot resolve latest leanVM bindings release")
     docs = {name: load(name) for name in ("signatures.json", "verifier.json")}
     releases = {f"releases/{n}": load(f"releases/{n}")
                 for n in sorted(os.listdir(os.path.join(args.data, "releases"))) if n.endswith(".json")}
@@ -380,16 +383,10 @@ def main():
     specs["vm"] = catalog.vm_spec(release["commit"])
     pages = catalog.endpoints(specs, load)
     register_pages(specs, pages, release, sources)
-    production = load("production.json")
     clients = {path.stem: load(f"clients/{path.name}") for path in sorted(Path(args.data, "clients").glob("*.json"))}
+    for client in clients.values():
+        client["snapshots"] = [s for s in client["snapshots"] if s["kind"] == "Release"]
     evidence = client_sources(clients)
-    if not any(s["commit"] == production["consumer"]["commit"] for s in clients["nethermind"]["snapshots"]):
-        sys.exit("error: no Nethermind snapshot for the package evidence")
-    dependency = production["dependency"]
-    for ref in production["refs"]:
-        expected = production["dependency"] if ref["repo"] == LEANVM else production["consumer"]
-        if ref["commit"] != expected["commit"]:
-            sys.exit(f"error: inconsistent production pin for {ref['path']}")
     for doc in docs.values():
         if doc["commit"] != release["commit"]:
             sys.exit(f"error: {doc['id']} commit does not match {release['tag']}")
@@ -402,7 +399,6 @@ def main():
     need_text = {(s["repo"], s["commit"], s["path"]) for s in sources.values() if s["decl"] or s["repo"] != LEANVM}
     for spec in specs.values():
         need_text.update((spec["repo"], spec["commit"], s["path"]) for s in spec["sections"])
-    need_text.update((r["repo"], r["commit"], r["path"]) for r in production["refs"])
     need_text.update(evidence)
     with concurrent.futures.ThreadPoolExecutor(8) as pool:
         tags = {(client["repo"], s["label"], s["commit"]):
@@ -481,21 +477,6 @@ def main():
     if mappings:
         errors.append(f"error: unused line maps: {', '.join(mappings)}")
 
-    for r in production["refs"]:
-        repo, rev, path = r["repo"], r["commit"], r["path"]
-        text = texts[repo, rev, path] or ""
-        if path.endswith("packages.lock.json"):
-            targets = json.loads(text)["dependencies"].values()
-            versions = {t[dependency["package"]]["resolved"] for t in targets if dependency["package"] in t}
-            if versions != {dependency["version"]}:
-                sys.exit(f"error: unexpected {dependency['package']} versions in {path}: {versions}")
-        lines = text.splitlines()
-        line = next((i for i, text in enumerate(lines, 1) if r["match"] in text), None)
-        if not line:
-            sys.exit(f"error: missing production evidence in {repo}@{rev}:{path}")
-        r["line"] = line
-        r["url"] = f"https://github.com/{repo}/blob/{rev}/{path}#L{line}"
-
     jobs = {}
     for fname, rel in releases.items():
         needed = set(rel["proofJobs"])
@@ -513,7 +494,7 @@ def main():
         sys.exit(1)
     with open(args.out, "w", encoding="utf-8") as f:
         json.dump({"statements": statements, "refs": refs, "jobs": jobs, "specs": specs,
-                   "pages": pages, "release": release, "production": production, "clients": clients,
+                   "pages": pages, "release": release, "latest": latest, "clients": clients,
                    "update": website_update(args.out)}, f, indent=1, ensure_ascii=False)
     print(f"ok: {len(statements)} statements, {len(refs)} refs, {len(jobs)} jobs, "
           f"{len(tags)} client releases, {len(evidence)} client sources -> {args.out}")

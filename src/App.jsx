@@ -1,7 +1,7 @@
 import {useEffect, useState, Fragment} from "react";
 import {Directory, DocumentHeader, GlobalNav, Product, SpecViewer, Update, names} from "./Guide.jsx";
 import {
-  site, sig, ver, rel, gen, LEANVM, GH, NOTE_KINDS, fill, matches, viewOf, cellRoute, sameCell, varsOf,
+  site, sig, ver, gen, LEANVM, GH, NOTE_KINDS, fill, matches, viewOf, cellRoute, sameCell, varsOf,
   pkgLabel, platLabel, cellName, source, scopeText, firstCell,
 } from "./lib.js";
 
@@ -18,7 +18,6 @@ function useHash() {
   return hash;
 }
 
-const scrollToId = id => document.getElementById(id)?.scrollIntoView({behavior: "smooth", block: "start"});
 
 function A({href, children, className}) {
   const ext = /^https?:/.test(href);
@@ -53,58 +52,6 @@ function Sources({doc, refs, vars}) {
 
 const Chip = ({status, children}) => <span className={`chip c-${status}`}>{children ?? status}</span>;
 
-const Job = ({name}) => gen.jobs[name] ? <A href={gen.jobs[name]}>{name}</A> : name;
-
-function LocalNav({title, sections, cta}) {
-  return (
-    <div className="lnav"><div className="lnav-inner">
-      <span className="lnav-title">{title}</span>
-      <div className="lnav-links">
-        {sections.map(([id, label]) => <button key={id} onClick={() => scrollToId(id)}>{label}</button>)}
-        {cta}
-      </div>
-    </div></div>
-  );
-}
-
-function Matrix() {
-  const [scheme, select] = useState(sig.baseline.scheme);
-  const names = {proved: "Proved", conditional: "Conditional", gap: "Link gap", outside: "Tested", pending: "In review"};
-  function entry(platform, status, href, label) {
-    return <a key={platform.id} className={`mcell c-${status}`} href={href} title={label}>
-      <span className="platform">{platform.label}</span><span className="dot"/>{names[status]}
-    </a>;
-  }
-  return <section className="section wrap" id="coverage">
-    <div className="toolbar">
-      <h2>Proof coverage</h2>
-      <div className="segmented" role="group" aria-label="Signature scheme">
-        {Object.entries(sig.vars).map(([id, s]) =>
-          <button key={id} aria-pressed={scheme === id} onClick={() => select(id)}>{s.name}</button>)}
-      </div>
-    </div>
-    <div className="matrix">
-      <div className="mrow mhead"><div>Package</div>{site.platforms.map(p => <div key={p.id}>{p.label}</div>)}</div>
-      {site.packages.map(pkg => <div className="mrow" key={pkg.id}>
-        <div className="mpkg">{pkg.label}</div>
-        {site.platforms.map(p => {
-          const v = viewOf(pkg.id, p.id, scheme), d = site.deliveries[v.delivery];
-          return entry(p, d.cell, cellRoute(v), d.label);
-        })}
-      </div>)}
-      <div className="mrow">
-        <div className="mpkg">{ver.title} <span className="soft">· All packages</span></div>
-        {site.platforms.map(p => {
-          const c = ver.matrix.cells[p.id];
-          return entry(p, c.status, "#/vm/verifier", c.text);
-        })}
-      </div>
-    </div>
-    <p className="caption">Conditional proofs require your linker to preserve the instructions. The AArch64 linker for Java and .NET can change them. On macOS and Windows, tests cover the Rust verifier.</p>
-    <button className="more" onClick={() => scrollToId("artifacts")}>Browse release artifacts</button>
-  </section>;
-}
-
 function Pipeline({scheme, role, view}) {
   const params = new URLSearchParams({scheme, role});
   if (view) {
@@ -112,8 +59,7 @@ function Pipeline({scheme, role, view}) {
     params.set("platform", view.platform);
   }
   const url = scheme === "sphincs" && role === "verifier" ? PIPELINE : `${PIPELINE}?${params}`;
-  return <div className="wrap wide frame">
-    <p className="caption"><a href={url} target="_blank" rel="noopener">Open pipeline separately</a></p>
+  return <div className="wrap frame">
     <iframe src={url} title={`${names[scheme]} ${role} pipeline`}/>
   </div>;
 }
@@ -157,7 +103,7 @@ function Statement({doc, s, vars}) {
 function Theorems({doc, view = {}, vars = {}, entries = doc.statements}) {
   const list = entries.filter(s => matches(s.scope, view));
   const [selected, select] = useState(0);
-  return <div className="reader wrap wide">
+  return <div className="reader wrap">
     <nav aria-label="Theorems">
       {list.map((s, i) => <button key={i} aria-pressed={selected === i} onClick={() => select(i)}>
         <span className="num">{String(i + 1).padStart(2, "0")}</span>
@@ -222,7 +168,7 @@ function Signatures({scheme, parts, tab}) {
       {view.delivery === "none" ? <p className="wrap notice"><Prose text={fill(noProof.text, vars)}/></p>
         : <Pipeline scheme={scheme} role="verifier" view={view}/>}
       <section className="section alt" id="assumptions">
-        <div className="wrap wide">
+        <div className="wrap">
           <h2>Assumptions and gaps</h2>
           {NOTE_KINDS.map(([kind, title]) => {
             const list = notes.filter(n => n.kind === kind);
@@ -244,7 +190,7 @@ function Signatures({scheme, parts, tab}) {
       </section>
 
       <section className="section" id="baseline">
-        <div className="wrap wide">{isBase ? <Digressions base={base}/> : <Compare view={view} base={base} notes={notes} vars={vars} baseVars={baseVars}/>}</div>
+        <div className="wrap">{isBase ? <Digressions base={base}/> : <Compare view={view} base={base} notes={notes} vars={vars} baseVars={baseVars}/>}</div>
       </section>
       </>}
     </>;
@@ -316,71 +262,6 @@ function Endpoint({scheme, role, mode, parts}) {
   </>;
 }
 
-function Release() {
-  const facts = [
-    ["Tag", <A href={`${GH}${LEANVM}/releases/tag/${rel.tag}`}>{rel.tag}</A>],
-    ["Commit", <A href={`${GH}${LEANVM}/commit/${rel.commit}`}><code>{rel.commit.slice(0, 12)}</code></A>],
-    ["Date", rel.date],
-    ["Workflow run", <A href={`${GH}${LEANVM}/actions/runs/${rel.run}`}>{rel.run}</A>],
-    ["Specifications", rel.specs.map((s, i) => <div key={i}><A href={`${GH}${s.repo}/tree/${s.commit}`}>{s.name} <code>{s.commit.slice(0, 7)}</code></A></div>)],
-    ["Proof and checker jobs", <>
-      <p>The leanSPHINCS proof job covers both schemes. The AArch64 build produces checker executables.</p>
-      {rel.proofJobs.map(j => <div key={j}><Job name={j}/></div>)}
-    </>],
-  ];
-  return (
-    <>
-      <LocalNav title={`Release ${rel.tag}`} sections={[["channels", "Channels"], ["artifacts", "Artifacts"]]}
-        cta={<A className="btn small" href={`${GH}${LEANVM}/releases/tag/${rel.tag}`}>GitHub</A>}/>
-      <section className="hero">
-        <p className="eyebrow">Release</p>
-        <h1 className="headline">{rel.tag}</h1>
-        <p className="subhead">{site.headline}</p>
-      </section>
-      <section className="section alt">
-        <div className="wrap wide">
-          <div className="tiles three">{facts.map(([k, v]) => <div className="tile fact" key={k}><p className="eyebrow">{k}</p><div>{v}</div></div>)}</div>
-        </div>
-      </section>
-      <Matrix/>
-      <section className="section" id="channels">
-        <div className="wrap wide">
-          <h2>Channels</h2>
-          <div className="tiles three">{rel.channels.map(c => (
-            <div className="tile" key={c.name}><h3><A href={c.url}>{c.name}</A></h3>
-              <p className="sources">{c.jobs.map(j => <span key={j}><Job name={j}/> </span>)}</p></div>
-          ))}</div>
-        </div>
-      </section>
-      <section className="section alt" id="artifacts">
-        <div className="wrap xwide">
-          <h2>Artifacts</h2>
-          <p className="lede">The Lean checkers inspect linked Linux files. For archives, the jobs check example consumers, not your final link. The Python source job checks an x86-64 Linux build only.</p>
-          <p className="caption">A checker pass does not show that every runtime calls the wrapper. The Java and .NET AArch64 check permits instructions outside the proof. <A href={`${GH}${LEANVM}/blob/${rel.commit}/.github/workflows/bindings-release.yml`}>Release workflow</A></p>
-          <div className="table-card"><table className="data">
-            <thead><tr><th>Artifact</th><th>Channel</th><th>Coverage</th><th>Built in</th><th>Checked in</th></tr></thead>
-            <tbody>{rel.artifacts.map(a => (
-              <tr key={a.name}>
-                <td><b>{a.name}</b></td><td>{a.channel}</td>
-                <td>{a.platforms.map(id => {
-                  const v = viewOf(a.package, id, "sphincs"), d = site.deliveries[v.delivery];
-                  return <div key={id} className="inline">
-                    <span className={`mcell c-${d.cell}`}><span className="dot"/>{platLabel(id)}: {d.label}</span>
-                    <div className="sources">{Object.keys(sig.vars).map(scheme =>
-                      <a key={scheme} href={cellRoute({...v, scheme})}>{names[scheme]}</a>)}</div>
-                  </div>;
-                })}</td>
-                <td className="jobs">{a.jobs.map(j => <div key={j}><Job name={j}/></div>)}</td>
-                <td className="jobs">{a.checkedIn.length ? a.checkedIn.map(j => <div key={j}><Job name={j}/></div>) : <span className="soft">none</span>}</td>
-              </tr>
-            ))}</tbody>
-          </table></div>
-        </div>
-      </section>
-    </>
-  );
-}
-
 // ---------------------------------------------------------------- shell
 
 export default function App() {
@@ -397,10 +278,7 @@ export default function App() {
   const valid = Object.hasOwn(names, page) && (role === "verifier" || Object.hasOwn(gen.pages[page], role));
   let body;
   if (valid) body = <Endpoint key={hash} scheme={page} role={role} mode={mode} parts={selection}/>;
-  else if (page === "release" && role === rel.tag) body = <Release/>;
-  else if (page === "artifacts" && Object.hasOwn(gen.clients, role))
-    body = <Product id={role} revision={mode}/>;
-  else if (page === "production") body = <Product id="nethermind" revision={gen.production.consumer.commit}/>;
+  else if (page === "artifacts" && Object.hasOwn(gen.clients, role)) body = <Product id={role}/>;
   else body = <Directory/>;
 
   return <>
