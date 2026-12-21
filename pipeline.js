@@ -42,6 +42,12 @@ export function configure() {
     heading.after(revision, link);
   }
   if (!params.has('scheme')) return;
+  if (window.top === window) {
+    const draft = document.createElement('strong');
+    draft.textContent = 'Draft';
+    draft.className = 'draft';
+    heading.before(draft);
+  }
   const {doc, edges, vars} = model(params);
   document.title = heading.textContent = `${sig.vars[params.get('scheme')]?.name || 'leanVM'} · ${params.get('role')} pipeline`;
   document.querySelector('.pane-left > p').textContent = 'Select an arrow for its evidence. Drag to pan or scroll to zoom.';

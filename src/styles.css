@@ -47,6 +47,8 @@ code { font: .89em/1.4 var(--mono); letter-spacing: 0; }
 .gnav-inner, .gnav-links, .lnav-inner, .lnav-links, .toolbar, .brand, .ctas, .footer .wrap { display: flex; align-items: center; }
 .gnav-inner, .lnav-inner, .toolbar, .footer .wrap { justify-content: space-between; gap: 20px; }
 .gnav-inner { height: calc(var(--nav) - 1px); }
+.masthead { display: flex; align-items: center; gap: 18px; }
+.draft { color: #b02127; font: 700 .86rem/1.4 var(--mono); text-transform: uppercase; letter-spacing: .065em; }
 .brand { gap: 9px; color: var(--ink); font-size: 1.45rem; font-weight: 650; letter-spacing: -.055em; }
 .brand em { color: var(--teal); font: italic 500 1.57rem/1 var(--book); padding-top: .18em; }
 .gnav-links, .lnav-links { gap: clamp(16px, 2.7vw, 44px); font-size: .89rem; font-weight: 510; white-space: nowrap; }
@@ -201,7 +203,8 @@ iframe { width: 100%; display: block; border: none; height: calc(100dvh - var(--
   .mrow > * { padding-inline: 3px; }
 }
 @media (max-width: 740px) {
-  :root { --gutter: 5vw; --nav: 98px; }
+  :root { --gutter: 5vw; --nav: 114px; }
+  .masthead { flex-direction: column; align-items: flex-start; gap: 2px; }
   .gnav-inner { position: relative; display: block; padding-top: 10px; }
   .gnav-links { justify-content: space-between; font-size: clamp(.74rem, 3.4vw, .9rem); gap: 6px; }
   .gnav-links a:last-child { position: absolute; top: 9px; right: 0; font-size: .76rem; }

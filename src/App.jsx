@@ -55,9 +55,12 @@ const Chip = ({status, children}) => <span className={`chip c-${status}`}>{child
 
 const Job = ({name}) => gen.jobs[name] ? <A href={gen.jobs[name]}>{name}</A> : name;
 
-function GlobalNav({page}) {
+function GlobalNav({page, originalPipeline}) {
   return <nav className="gnav"><div className="gnav-inner">
-    <a className="brand" href="#/">PQAI <em>Ethereum</em></a>
+    <div className="masthead">
+      <a className="brand" href="#/">PQAI <em>Ethereum</em></a>
+      <span className="draft">Draft{originalPipeline && " except the pipeline"}</span>
+    </div>
     <div className="gnav-links">
       <a href="#/" aria-current={!page ? "page" : undefined}>Index</a>
       <a href="#/production" aria-current={page === "production" ? "page" : undefined}>Production artifacts</a>
@@ -407,7 +410,9 @@ export default function App() {
   else body = <Directory/>;
 
   return <>
-    <GlobalNav page={page}/>
+    <GlobalNav page={page} originalPipeline={page === "sphincs" && role === "verifier" && mode !== "theorems" &&
+      site.platforms.some(p => p.id === (selection[1] || sig.baseline.platform) && p.os === "linux") &&
+      site.packages.some(p => p.id === (selection[0] || sig.baseline.package))}/>
     <main>{body}</main>
     <Update/>
   </>;
