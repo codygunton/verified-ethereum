@@ -64,8 +64,8 @@ code { font: .89em/1.4 var(--mono); letter-spacing: 0; }
 .gnav-inner { height: calc(var(--nav) - 1px); }
 .document .draft { margin-bottom: 12px; }
 .draft { color: #b02127; font: 700 .86rem/1.4 var(--mono); text-transform: uppercase; letter-spacing: .065em; }
-.brand { gap: 9px; color: var(--ink); font-size: 1.45rem; font-weight: 650; letter-spacing: -.055em; }
-.brand em { color: var(--teal); font: italic 500 1.57rem/1 var(--book); padding-top: .18em; }
+.brand { gap: .22em; color: var(--ink); font: 500 1.65rem/1.04 var(--book); letter-spacing: -.045em; }
+.brand em { color: var(--teal); font-weight: 420; }
 .gnav-links, .lnav-links { gap: clamp(16px, 2.7vw, 44px); font-size: .89rem; font-weight: 510; white-space: nowrap; }
 .gnav-links button { display: flex; align-items: center; gap: 10px; padding: 12px 0; }
 .gnav-links button::after { content: ''; width: 6px; height: 6px; transform: translateY(-2px) rotate(45deg); border: solid currentColor; border-width: 0 1.5px 1.5px 0; }
