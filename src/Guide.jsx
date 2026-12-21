@@ -51,7 +51,7 @@ export function GlobalNav() {
 export function Directory() {
   return <div className="wrap directory">
     <header><h1>Verified <em>Ethereum</em></h1>
-      <p>What do the proofs cover, and which clients use the verified code?</p></header>
+      <p>Tracking formal verification of Ethereum protocols, their verified implementations, and the integration of these into client software</p></header>
     {Object.keys(directory).map(section =>
       <section key={section}><h2>{section}</h2><Links section={section}/></section>)}
   </div>;
