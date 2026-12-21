@@ -59,6 +59,7 @@ export function effectiveEdges(doc, view) {
       const e = byId.get(id);
       if (o.status) e.status = o.status;
       e.here.push({text: o.note, title: n.title});
+      if (n.refs) e.refs = [...(e.refs || []), ...n.refs];
     }
   }
   return edges;
@@ -68,9 +69,10 @@ export function mermaidText(doc, edges, vars) {
   const q = s => fill(s, vars).replaceAll('"', "#quot;");
   const out = ["flowchart TD"];
   for (const c of doc.clusters) {
-    if (c.claim) out.push(`  subgraph ${c.id}["${q(site.claimTitles[c.claim])}"]`);
+    const title = c.title || site.claimTitles[c.claim];
+    if (title) out.push(`  subgraph ${c.id}["${q(title)}"]`);
     for (const n of c.nodes) out.push(`    ${n}["${q(doc.nodes[n])}"]`);
-    if (c.claim) out.push("  end");
+    if (title) out.push("  end");
   }
   for (const e of edges) out.push(`  ${e.from} -->|"${q(e.label)}"| ${e.to}`);
   edges.forEach((e, i) => {

@@ -1,0 +1,152 @@
+{
+  "description": "Completeness is a theorem about the honest Lean prover, LeanVM.Prover.prove, in the random-permutation model. No theorem relates the Rust prover that the release ships to it. Release CI runs the Rust interpreter, prover and aggregation API against compiled Lean copies on fixed cases and compares the outputs. Soundness does not depend on any prover.",
+  "steps": [
+    {
+      "label": "Executor soundness",
+      "from": "Lean definitions",
+      "to": "Valid execution",
+      "status": "proved",
+      "what": "Every execution that the statement's executor LeanVM.Prover.Exec.execute returns is a valid execution of the program on the public input. This holds for every program, hint list and witness stream.",
+      "evidence": "LeanVM.Prover.Exec.execute_sound proves it in the lean_vm project. lean-vm-formalization builds that project and passed at the release commit. The theorem says nothing about runs that fail. For those, GuestExecutionComplete covers only the guest program.",
+      "refs": [
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/Spec/Prover/Execute.lean", "decl": "LeanVM.Prover.Exec.execute"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/Proofs/lean_vm/LeanVM/Prover/ExecuteSound.lean", "decl": "LeanVM.Prover.Exec.execute_sound"}
+      ]
+    },
+    {
+      "label": "Completeness",
+      "from": "Valid execution",
+      "to": "Accepted proof",
+      "status": "proved",
+      "what": "An adversary chooses the program, the public input, the execution and the rate. For a valid execution of committed size at most 2^30 and a rate exponent from 1 to 4, LeanVM.Prover.prove with 2^25 nonces per proof of work fails to produce a proof, or produces one that the Lean verifier rejects, with probability at most completenessBound Q. The bound is 2^-256 for a statement fixed in advance.",
+      "evidence": "Security.Theorems.leanVmCompleteness is LeanVM.Completeness. LeanVM.theorems_hold proves Security.Theorems, and #guard_msgs pins its axioms to propext, Classical.choice and Quot.sound. The model replaces Keccak-f[1600] with a random permutation, and Keccak-256 is a sponge over it. The theorem covers the Lean definition only: not its compiled code, not the Rust prover, not proofs that use more than 2^25 nonces, and not executions above the 2^30 cap.",
+      "close": "Using this result for deployed proving requires the random-permutation assumption for Keccak-f[1600] (formal/LIMITATIONS.md) and the checked steps below.",
+      "refs": [
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/Spec/Prover/Prove.lean", "decl": "LeanVM.Prover.prove"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/Security/LeanVmCompleteness.lean", "decl": "LeanVM.Completeness"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/Security/Theorems.lean", "decl": "Security.Theorems"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/Proofs/lean_vm/LeanVM.lean", "decl": "LeanVM.theorems_hold"}
+      ]
+    },
+    {
+      "label": "Guest prover completeness",
+      "from": "Node witness",
+      "to": "Accepted proof",
+      "status": "proved",
+      "what": "Consider a node statement and witness that satisfy NodeRelation under the deployed IV, within DeployedLimits (at most 2^16 child claims, 2048 leanXMSS and 512 leanSPHINCS signatures). Then guestExecution returns a valid guest execution of committed size at most 2^30. LeanVM.Guest.guestProve, at rate exponents 1 to 4, fails to produce an accepted proof with probability at most completenessBound Q.",
+      "evidence": "Security.Theorems.guestExecutionComplete holds GuestExecutionComplete. LeanVM.corollaries_hold proves GuestProverComplete from Theorems with the same three axioms. Both assume the witness, including its batching hints and children that the verifier accepts. They cover one node, not a recursion tree.",
+      "refs": [
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/Security/GuestCompleteness.lean", "decl": "LeanVM.Guest.Completeness.GuestExecutionComplete"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/Security/GuestCompleteness.lean", "decl": "LeanVM.Guest.DeployedLimits"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/Spec/Guest/Prover.lean", "decl": "LeanVM.Guest.guestProve"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/Security/Corollaries.lean", "decl": "LeanVM.Guest.Completeness.GuestProverComplete"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/Proofs/lean_vm/LeanVM.lean", "decl": "LeanVM.corollaries_hold"}
+      ]
+    },
+    {
+      "label": "Witness assembly",
+      "from": "Aggregation inputs",
+      "to": "Node witness",
+      "status": "gap",
+      "what": "Aggregation turns children, raw signatures and blobs into a node statement and witness. No theorem shows that the result satisfies NodeRelation. The guest completeness results take that as a hypothesis.",
+      "evidence": "formal/LIMITATIONS.md says that no theorem shows that an honest prover can always build the batching hints, or that AggregateProof::verify accepts an honest root. At the release commit, guest-diff confirmed for seven exported nodes (leaf, left, right, only, repeat, pass and node, with up to 2 children and 22 leanXMSS signatures) that the witness holds the statement and stays within the limits. aggregate-diff confirmed that LeanVM.Aggregate.aggregate's assembly produces the Rust claims, deferred claim and witness streams. It also confirmed that both refuse 14 invalid inputs with the same error.",
+      "close": "Prove that LeanVM.Aggregate.aggregate's assembly produces a witness satisfying NodeRelation and DeployedLimits for valid inputs. Then GuestProverComplete would apply to aggregation as called.",
+      "refs": [
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/Spec/Aggregate.lean", "decl": "LeanVM.Aggregate.aggregate"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/LIMITATIONS.md"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/Proofs/lean_vm/cli/AggregateDiff.lean"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/Proofs/lean_vm/scripts/guest-export/src/export/guest_diff.rs"}
+      ]
+    },
+    {
+      "label": "Compiled copies",
+      "from": "Lean executables",
+      "to": "Lean definitions",
+      "status": "trusted",
+      "what": "The executables leanvm-execute, leanvm-prove, guest-run and aggregate-diff run compiled copies of the statement's definitions. They do not run the definitions as the theorems elaborate them.",
+      "evidence": "fast_copy_modules writes each copy f.fast with f.fast_eq : @f = @f.fast, proved by rfl and registered with @[csimp]. The field and Keccak fast forms are proved lemmas, and tools/fast-check.sh checks that no executable reaches the slow forms. The Lean compiler and runtime remain trusted. The executables search up to 2^64 nonces, as the Rust prover does, while the theorems fix 2^25.",
+      "refs": [
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/Proofs/lean_vm/LeanVM/Prover/Fast/Prover.lean"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/Proofs/lean_vm/cli/LeanvmProve.lean"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/Proofs/lean_vm/lakefile.toml"}
+      ]
+    },
+    {
+      "label": "Executor differential",
+      "from": "Rust interpreter",
+      "to": "Lean executables",
+      "status": "checked",
+      "what": "leanvm-execute runs LeanVM.Prover.Exec.execute on the Rust interpreter's inputs and advice. It compares the memory size, every memory cell and the step count with cpu::execute's output.",
+      "evidence": "At the release commit, lean-vm-formalization ran check-all.sh lean_vm vectors, and 19 cases matched. Twelve were prover-trace programs of up to 33048 steps. Seven were guest nodes of up to 604037 steps and 2^20 cells. Execute.lean's docstring lists where the two executors disagree outside the programs the compiler emits. One example is a DEREF offset at or above 2^28. No theorem equates the two executors.",
+      "refs": [
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "crates/prover/lean_vm_core/src/cpu/execute.rs"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/Proofs/lean_vm/cli/LeanvmExecute.lean"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/Spec/Prover/Execute.lean", "decl": "LeanVM.Prover.Exec.execute"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/check-all.sh"}
+      ]
+    },
+    {
+      "label": "Prover differential",
+      "from": "Rust VM prover",
+      "to": "Lean executables",
+      "status": "checked",
+      "what": "prover-diff.py runs leanvm-prove on the Rust interpreter's execution of each case. It requires the resulting proof to match cpu::prove's proof and the expected fixture byte for byte (--identical --expected).",
+      "evidence": "At the release commit, all twelve fixed cases were byte-identical: the chain fixture at 4, 300 and 1000 steps and nine zkDSL suite programs, three at each rate exponent from 1 to 4. The Lean verifier and the Rust verifier both accepted every honest proof. fuzz-verifier.py ran mutations of those fixtures through both verifiers. These cases are small, at most 2^15 cells. Byte equality on them is evidence, not a proof, for other programs and sizes.",
+      "close": "A theorem that cpu::prove computes LeanVM.Prover.prove would replace this check. formal/LIMITATIONS.md lists that theorem as absent.",
+      "refs": [
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "crates/prover/lean_vm_core/src/cpu/mod.rs"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/Proofs/lean_vm/scripts/prover-diff.py"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/Proofs/lean_vm/scripts/export-rust/src/main.rs"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/LIMITATIONS.md"}
+      ]
+    },
+    {
+      "label": "Aggregation differential",
+      "from": "Rust aggregate",
+      "to": "Lean executables",
+      "status": "checked",
+      "what": "aggregate-diff compares LeanVM.Aggregate.aggregate with the Rust aggregation::aggregate on the same inputs. guest-run proves the guest with LeanVM.Guest.guestProve and verifies the proof with the Lean verifier.",
+      "evidence": "At the release commit, the Lean leaf proof matched the Rust proof byte for byte. That leaf has one leanXMSS signature and 2^15 cells. guest-run's Lean leaf proof, 189840 bytes at rate exponent 2, was accepted. For six other nodes, the check compared the claims, the deferred claim and the witness streams. AggregateProof.verify accepted the Rust proof and rejected a flipped byte and other claims. Lean did not prove those nodes, including the ones with children.",
+      "refs": [
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "crates/aggregation/src/node.rs"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/Proofs/lean_vm/cli/AggregateDiff.lean"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/Proofs/lean_vm/cli/GuestRun.lean"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": ".github/workflows/lean.yml"}
+      ]
+    },
+    {
+      "label": "CPU tiers and release build",
+      "from": "Release packages",
+      "to": "Rust aggregate",
+      "status": "checked",
+      "what": "The packages call lean_vm::aggregate. Through dispatch::TieredProver it runs the fastest copy of the prover that the CPU supports. scripts/tier-rustc compiles one copy per tier. The differentials above ran the base tier.",
+      "evidence": "Rust CI at the release commit ran every_tier_gives_identical_proofs and passed, on x86-64 and on neoverse-n2 with the armsha3 tier required. On each tier that the runner's CPU supports, the test requires byte-identical proofs from the base tier. It covers three leaves, a node over them, a second-level node and a refused forged child. The release workflow builds with tier-rustc and runs scripts/check-tiers, which checks only that the tier instructions are present. Its wheel tests then sign, verify and aggregate through the installed package. No check compares the released binaries' proofs with Lean, and a tier is tested only on CPUs that have its features.",
+      "refs": [
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "crates/lean_vm/src/lib.rs"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "crates/dispatch/src/lib.rs"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "bench/tests/identical_proofs.rs"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": ".github/workflows/rust.yml"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": ".github/workflows/bindings-release.yml"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "scripts/check-tiers"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "bindings/python/tests/test_lean_pq.py"}
+      ]
+    },
+    {
+      "label": "Not trusted for soundness",
+      "from": "Release packages",
+      "to": "Knowledge soundness",
+      "status": "untrusted",
+      "what": "A faulty or malicious prover can fail to produce a proof, but soundness does not rely on it. LeanVM.KnowledgeSoundness bounds acceptance without extraction for any adversary that makes at most Q permutation queries.",
+      "evidence": "Rule 3 of tools/statement-scan.py checks that the import closure of LeanVmSoundness, CostMachine and GuestSoundness contains no honest prover (Spec.Prover.*, Spec.Guest.Prover). formal/LIMITATIONS.md states the consequence: a difference between the Rust and Lean provers can cost completeness, not soundness.",
+      "refs": [
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/Security/LeanVmSoundness.lean", "decl": "LeanVM.KnowledgeSoundness"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/tools/statement-scan.py"}
+      ]
+    }
+  ],
+  "statements": [
+    {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/Spec/Prover/Prove.lean", "decl": "LeanVM.Prover.prove", "gloss": "The honest prover builds the witness from the execution. It then runs the honest script against the verifier's own program. Its only search is the proof-of-work nonce search, bounded by the fuel argument. It returns none for an invalid execution, an execution over the cap, a rate outside 1 to 4 or an exhausted search."},
+    {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/Security/LeanVmCompleteness.lean", "decl": "LeanVM.Completeness", "gloss": "For any valid execution of committed size at most 2^30 and any rate exponent from 1 to 4, chosen by an adversary making Q queries, prove with 2^25 nonces fails to produce an accepted proof with probability at most completenessBound Q in the random-permutation model."},
+    {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/Security/Corollaries.lean", "decl": "LeanVM.Guest.Completeness.GuestProverComplete", "gloss": "For a node witness that satisfies NodeRelation within the deployed limits, the guest prover fails to produce an accepted proof with at most the same bound. The witness is a hypothesis: no theorem shows that aggregation builds it."}
+  ]
+}

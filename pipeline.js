@@ -17,10 +17,19 @@ function model(params) {
     return {doc, edges: effectiveEdges(doc, view), vars: doc === ver ? {} : varsOf(doc, view)};
   }
   const page = gen.pages[scheme][role];
-  const nodes = {N0: 'Starting assumptions'};
+  const nodes = {}, ids = new Map();
+  function node(label) {
+    if (!ids.has(label)) {
+      const id = `N${ids.size}`;
+      ids.set(label, id);
+      nodes[id] = label;
+    }
+    return ids.get(label);
+  }
   const edges = page.steps.map((s, i) => {
-    nodes[`N${i+1}`] = s.label;
-    return {...s, from: `N${i}`, to: `N${i+1}`, label: `${i+1}. ${s.status}`, here: []};
+    const from = node(s.from ?? page.steps[i-1]?.label ?? 'Starting assumptions');
+    const to = node(s.to ?? s.label);
+    return {...s, from, to, label: `${i+1}. ${s.from ? s.label : s.status}`, title: s.label, here: []};
   });
   return {doc: {nodes, clusters: [{nodes: Object.keys(nodes)}]}, edges, vars:{}};
 }
@@ -71,14 +80,23 @@ export function configure() {
     card.dataset.step = i+1;
     card.dataset.role = e.status;
     card.style.borderLeftColor = LINE[e.status].c;
-    const label = doc.clusters[0].claim ? fill(e.label, vars) : `${i+1}. ${doc.nodes[e.to]}`;
-    append(card, 'p', `${label} · ${e.status}`, 'step-title');
-    for (const h of e.here) append(card, 'p', fill(h.text, vars));
-    append(card, 'p', (e.here.length ? 'Baseline: ' : '') + fill(e.what, vars));
-    for (const text of [e.evidence, e.close]) if (text) append(card, 'p', fill(text, vars));
+    const label = e.title ? `${i+1}. ${e.title}` : fill(e.label, vars);
+    const title = append(card, 'p', label, 'step-title');
+    append(title, 'span', e.status, 'step-status').style.color = LINE[e.status].c;
+    const list = append(card, 'ul', '');
+    function detail(prefix, text) {
+      const li = append(list, 'li', '');
+      if (prefix) append(li, 'strong', `${prefix}: `);
+      li.append(fill(text, vars));
+    }
+    for (const h of e.here) detail(fill(h.title, vars), h.text);
+    detail(e.here.length ? 'Baseline' : '', e.what);
+    if (e.evidence) detail('Evidence', e.evidence);
+    if (e.close) detail('What remains', e.close);
     for (const ref of e.refs || []) {
       const s = source(doc, ref, vars);
-      const a = append(card, 'a', `${s.decl || s.path} ↗ `);
+      const a = append(card, 'a', `${s.decl || s.path} · ${s.commit.slice(0, 8)} ↗`);
+      a.title = `${s.repo}/${s.path}`;
       a.href = gen.refs[s.key].url;
       a.target = '_blank';
       a.rel = 'noopener';

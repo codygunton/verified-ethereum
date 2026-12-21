@@ -50,8 +50,9 @@ export function DocumentHeader({scheme, role, tab, parts, page}) {
         <a href={`${GH}${spec.repo}/blob/${spec.commit}/${vm ? 'formal/Spec/LeanVm.lean' : spec.sections[0].formal}`}>Formal specification ↗</a></>
         : <a href={`${GH}${pin.repo}/tree/${pin.commit}`}>{pin.repo === LEANVM ? rel.tag : pin.repo} ↗</a>}
       <Revision pin={pin}/>
-      {role === 'prover' && !vm && <span>Scheme <Revision pin={spec}/></span>}
-      {role === 'verifier' && vm && <a href={`${GH}${LEANVM}/commit/${ver.stub.head}`}>Proposal #{ver.stub.pr} ↗</a>}
+      {(role === 'prover' || role === 'contract') && !vm && <span>Scheme <Revision pin={spec}/></span>}
+      {role === 'verifier' && vm && <><a href={`${GH}${LEANVM}/pull/${ver.stub.pr}`}>Proposal #{ver.stub.pr} ↗</a>
+        <Revision pin={{repo: LEANVM, commit: ver.stub.head}}/></>}
     </div>
     <nav className="tabs" aria-label="Views">{[protocol ? 'spec' : 'trust', 'theorems'].map(id =>
       <a key={id} aria-current={tab === id ? 'page' : undefined} href={`#/${scheme}/${role}/${id}${suffix}`}>
@@ -139,20 +140,26 @@ export function SpecViewer({scheme, selected, Listing}) {
 
 export function Product() {
   const rows = [stages[0], {stage:'call', evidence:consumer.what}, {stage:'artifact', evidence:artifact.note}, ...stages.slice(1)];
+  const titles = {manifest:'Package pin', call:'Protocol verifier', artifact:'Linux x86-64 library',
+    tested:'Client test suite', proof:'Linked binary check', distributed:`In ${consumer.name} ${consumer.release}`};
   return <div className="wrap">
     <header className="document"><p className="eyebrow">Production artifacts / Execution / Prototype</p>
       <h1>{consumer.name} <em>leanSPHINCS</em></h1>
-      <p className="lede">The precompile calls leanVM’s signature verifier. This integration predates {rel.tag}. Its proof coverage does not carry over.</p>
+      <p className="lede">Nethermind’s EIP-8141 prototype calls leanVM’s signature verifier. The package hashes match, but the release did not check the linked instructions against the proof.</p>
       <div className="pins"><a href={consumer.pr}>{consumer.name} ↗</a><Revision pin={consumer}/>
-        <a href={dependency.url}>{dependency.package} {dependency.version} ↗</a><Revision pin={{...dependency, repo: LEANVM}}/></div>
+        <a href={dependency.url}>{dependency.package} {dependency.version} ↗</a>
+        <a href={`${GH}${LEANVM}/releases/tag/${dependency.tag}`}>{dependency.tag} ↗</a>
+        <Revision pin={{...dependency, repo: LEANVM}}/></div>
     </header>
-    {rows.map(({stage, evidence}) => <section className="evidence" key={stage}>
-      <h3>{{manifest:'Package pin', call:'Client call', artifact:'Linux binary', tested:'Test evidence', distributed:'Distribution'}[stage]}</h3>
+    {rows.map(({stage, status, evidence}) => <section className="evidence" key={stage}>
+      <h3>{titles[stage]}{status && <span className={`chip c-${status === 'no' ? 'gap' : 'checked'}`}>{status}</span>}</h3>
       <div><p>{evidence}</p>
         {stage === 'artifact' && <p><code>{artifact.path}</code><br/>SHA-256 <code>{artifact.sha256}</code></p>}
         {stage === 'manifest' && <p>SHA-256 <code>{dependency.nupkgSha256}</code></p>}
-        {stage === 'distributed' && <a href={`${GH}${consumer.repo}/releases/tag/2.3.0`}>Nethermind 2.3.0 ↗</a>}
-        <p className="sources">{[...refs,...jobs].filter(r => r.stage === stage).map(r => <a key={r.url} href={r.url}>{r.name || r.path.split('/').pop()} ↗</a>)}</p>
+        {stage === 'distributed' && <a href={`${GH}${consumer.repo}/releases/tag/${consumer.release}`}>{consumer.name} {consumer.release} ↗</a>}
+        {stage === 'proof' && <a href={`${GH}${LEANVM}/actions/runs/${dependency.run}`}>Release run {dependency.run} ↗</a>}
+        <p className="sources">{[...refs,...jobs].filter(r => r.stage === stage).map(r =>
+          <a key={r.url} href={r.url}>{r.name || `${r.path.split('/').pop()}:${r.line}`} ↗</a>)}</p>
       </div></section>)}
   </div>;
 }

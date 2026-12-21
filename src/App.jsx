@@ -148,26 +148,20 @@ function Listing({g}) {
 
 function Statement({doc, s, vars}) {
   const src = source(doc, s, vars);
-  const where = src.repo === LEANVM ? src.path : `${src.repo}: ${src.path}`;
+  const where = `${src.repo}@${src.commit.slice(0, 8)}: ${src.path}`;
   const g = gen.statements[src.key], r = gen.refs[src.key];
   const provedBy = s.provedBy && <> Proved by <Ref doc={doc} r={s.provedBy} vars={vars}/>.</>;
-  if (s.status === "pending") {
-    return (
-      <div className="stmt">
-        <h4><code>{src.decl}</code> <Chip status="pending">in review</Chip></h4>
-        <p><Prose text={fill(s.gloss, vars)}/></p>
-        <p className="sources"><code>{where}</code> in <A href={`${GH}${LEANVM}/pull/${s.pr}/files`}>#{s.pr}</A></p>
-      </div>
-    );
-  }
   return (
     <div className="stmt">
+      {s.status === "pending" && <p><Chip status="pending">Not in this release</Chip> <A href={`${GH}${LEANVM}/pull/${s.pr}`}>Proposal #{s.pr} ↗</A></p>}
+      {g && <p className="eyebrow">Lean / {g.kind === "def" ? "Definition" : g.kind}</p>}
       <h4><code>{src.decl}</code></h4>
       <p><Prose text={fill(s.gloss, vars)}/></p>
       {s.text !== false && g ? (
         <>
           <Listing g={g}/>
-          <p className="sources"><A href={g.url}><code>{where}</code></A>, lines {g.start} to {g.start + g.lines.length - 1}.{provedBy}</p>
+          <p className="sources">{g.lines.at(-1).trimEnd().endsWith(":= by") && "Proof omitted. "}
+            <A href={g.url}><code>{where}</code></A>, lines {g.start} to {g.start + g.lines.length - 1}.{provedBy}</p>
         </>
       ) : r && <p className="sources"><A href={r.url}><code>{where}</code></A>.{provedBy}</p>}
     </div>
@@ -322,8 +316,12 @@ function Endpoint({scheme, role, mode, parts}) {
     const entries = [...(page?.statements || [])];
     if (protocol && scheme !== "vm")
       entries.push(...sig.statements.filter(s => s.repo && matches(s.scope, {scheme})));
-    if (scheme === "vm")
-      entries.push(...ver.statements.filter(s => role === "verifier" || s.claim === 1));
+    if (scheme === "vm") {
+      for (const s of ver.statements) {
+        if (role !== "verifier" && s.decl !== "Security.Theorems") continue;
+        if (!entries.some(e => e.decl === s.decl)) entries.push(s);
+      }
+    }
     content = <Theorems doc={doc} view={{scheme}} entries={entries} vars={sig.vars[scheme] || {}}/>;
   } else content = <Pipeline scheme={scheme} role={role}/>;
   return <>
@@ -339,7 +337,10 @@ function Release() {
     ["Date", rel.date],
     ["Workflow run", <A href={`${GH}${LEANVM}/actions/runs/${rel.run}`}>{rel.run}</A>],
     ["Specifications", rel.specs.map((s, i) => <div key={i}><A href={`${GH}${s.repo}/tree/${s.commit}`}>{s.name} <code>{s.commit.slice(0, 7)}</code></A></div>)],
-    ["Proof jobs", rel.proofJobs.map(j => <div key={j}><Job name={j}/></div>)],
+    ["Proof and checker jobs", <>
+      <p>The leanSPHINCS proof job covers both schemes. The AArch64 build produces checker executables.</p>
+      {rel.proofJobs.map(j => <div key={j}><Job name={j}/></div>)}
+    </>],
   ];
   return (
     <>
@@ -368,7 +369,8 @@ function Release() {
       <section className="section alt" id="artifacts">
         <div className="wrap xwide">
           <h2>Artifacts</h2>
-          <p className="lede">Each coverage entry opens its page. "Checked in" lists the jobs that ran the Lean checker on the artifact.</p>
+          <p className="lede">The Lean checkers inspect linked Linux files. For archives, the jobs check example consumers, not your final link. The Python source job checks an x86-64 Linux build only.</p>
+          <p className="caption">A checker pass does not show that every runtime calls the wrapper. The Java and .NET AArch64 check permits instructions outside the proof. <A href={`${GH}${LEANVM}/blob/${rel.commit}/.github/workflows/bindings-release.yml`}>Release workflow ↗</A></p>
           <div className="table-card"><table className="data">
             <thead><tr><th>Artifact</th><th>Channel</th><th>Coverage</th><th>Built in</th><th>Checked in</th></tr></thead>
             <tbody>{rel.artifacts.map(a => (
@@ -376,7 +378,11 @@ function Release() {
                 <td><b>{a.name}</b></td><td>{a.channel}</td>
                 <td>{a.platforms.map(id => {
                   const v = viewOf(a.package, id, "sphincs"), d = site.deliveries[v.delivery];
-                  return <a key={id} href={cellRoute(v)} className={`mcell inline c-${d.cell}`}><span className="dot"/>{platLabel(id)}: {d.label}</a>;
+                  return <div key={id} className="inline">
+                    <span className={`mcell c-${d.cell}`}><span className="dot"/>{platLabel(id)}: {d.label}</span>
+                    <div className="sources">{Object.keys(sig.vars).map(scheme =>
+                      <a key={scheme} href={cellRoute({...v, scheme})}>{names[scheme]}</a>)}</div>
+                  </div>;
                 })}</td>
                 <td className="jobs">{a.jobs.map(j => <div key={j}><Job name={j}/></div>)}</td>
                 <td className="jobs">{a.checkedIn.length ? a.checkedIn.map(j => <div key={j}><Job name={j}/></div>) : <span className="soft">none</span>}</td>

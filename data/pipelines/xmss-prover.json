@@ -1,0 +1,136 @@
+{
+  "description": "For leanXMSS the prover is the signer. Lean proves correctness and a signing-cost bound for the signer of the specification, Scheme/Spec.lean. Known answers check the Python reference signer against that specification, and the Rust signer of leanVM against the Python signer, on pruned keys and on different inputs. No theorem and no shared known answer connects the Rust signer to the Lean signer. The caller must never request one leaf index twice.",
+  "steps": [
+    {
+      "label": "Specified signer is correct",
+      "from": "Lean signer",
+      "to": "Accepted signature",
+      "status": "proved",
+      "what": "Under the keys of a seed, Spec.sign returns a signature of the message at the leaf index that Spec.verify accepts, except with probability (q + 2^41)^2 / 2^508 over the random permutation.",
+      "evidence": "leanXMSS.correctness states Correct Spec.scheme with that bound. In the game of Model/Correctness.lean the adversary makes at most q calls of the permutation and its inverse, then chooses the seed, a leaf index in Fin (2^32) and a 40-byte message. A missing signature counts as a failure. Calls by key generation, the signer and the verifier are not charged to q. Gen.verify_signTries proves that any signature the signer returns verifies under every fixed permutation. The bound therefore covers only the event in which the search stops after 2^32 randomizers. The theorem covers one signature under a fresh key. It does not cover pruned keys, a stored key or any implementation.",
+      "refs": [
+        {"repo": "ethereum/lean-xmss", "commit": "627950c605b243fa4abbf5942ec8037e30951586", "path": "formal/Statements/Correctness.lean", "decl": "leanXMSS.correctness"},
+        {"repo": "ethereum/lean-xmss", "commit": "627950c605b243fa4abbf5942ec8037e30951586", "path": "formal/Model/Correctness.lean", "decl": "leanXMSS.Model.Correct"},
+        {"repo": "ethereum/lean-xmss", "commit": "627950c605b243fa4abbf5942ec8037e30951586", "path": "formal/Proof/Correctness/Fixed.lean", "decl": "leanXMSS.Spec.Gen.verify_signTries"},
+        {"repo": "ethereum/lean-xmss", "commit": "627950c605b243fa4abbf5942ec8037e30951586", "path": "formal/Scheme/Spec.lean", "decl": "leanXMSS.Spec.sign"}
+      ]
+    },
+    {
+      "label": "Specified signer cost",
+      "from": "Lean signer",
+      "to": "Signing cost",
+      "status": "proved",
+      "what": "Spec.sign returns a signature within 9,627,535 calls of the permutation, except with probability (q + 1) * 2^-160.",
+      "evidence": "leanXMSS.signingCost: the adversary sees the public key, makes at most q calls of the permutation and its inverse, and requests signatures at other leaf indices. It then chooses the leaf index and the message. leanXMSS.fixedCosts bounds key generation by 1,142,461,300,736 calls and verification by 126 calls. These bounds count calls of the Lean model. They are not runtimes of the Rust code.",
+      "refs": [
+        {"repo": "ethereum/lean-xmss", "commit": "627950c605b243fa4abbf5942ec8037e30951586", "path": "formal/Statements/Costs.lean", "decl": "leanXMSS.signingCost"},
+        {"repo": "ethereum/lean-xmss", "commit": "627950c605b243fa4abbf5942ec8037e30951586", "path": "formal/Statements/Costs.lean", "decl": "leanXMSS.fixedCosts"}
+      ]
+    },
+    {
+      "label": "Python signer against the specification",
+      "from": "Python signer",
+      "to": "Lean signer",
+      "status": "checked",
+      "what": "The Lean specification, run over Keccak-f[1600], reproduces one signature of evm/xmss.py byte for byte and accepts its pruned-key signatures.",
+      "evidence": "Tests/Spec.lean uses #guard. It runs Spec.sign once, on Tests.Spec.lowSecretKey at leaf index 235. This secret key is the Python key over leaf indices 0..=1023 with surrogate nodes, for the seed 80..9f. The output equals lowSignature, found after 85 randomizer attempts. Spec.verify accepts the pruned-key signatures at 235, 2^32 - 1 and 0x04030201, and rejects modified signatures and wrong lengths. The guards also check P of the specified key over every leaf index, the one-time public keys at 0 and 1, and their parent. lakefile.toml builds the Tests library by default, and formal.yml runs lake build. Spec.keygen cannot produce lowSecretKey: no test signs under a key that Spec.keygen produces, because that key hashes 2^32 one-time keys.",
+      "refs": [
+        {"repo": "ethereum/lean-xmss", "commit": "627950c605b243fa4abbf5942ec8037e30951586", "path": "formal/Tests/Spec.lean", "decl": "Tests.Spec.lowSecretKey"},
+        {"repo": "ethereum/lean-xmss", "commit": "627950c605b243fa4abbf5942ec8037e30951586", "path": "evm/xmss.py"},
+        {"repo": "ethereum/lean-xmss", "commit": "627950c605b243fa4abbf5942ec8037e30951586", "path": "formal/lakefile.toml"},
+        {"repo": "ethereum/lean-xmss", "commit": "627950c605b243fa4abbf5942ec8037e30951586", "path": ".github/workflows/formal.yml"}
+      ]
+    },
+    {
+      "label": "Rust signer against the Python signer",
+      "from": "Rust signer",
+      "to": "Python signer",
+      "status": "checked",
+      "what": "On pruned keys, crates/lean_xmss produces the same public keys and signature bytes as the reference vectors of lean-xmss.",
+      "evidence": "reference_keys_and_signatures prunes the seeds [9; 32], [7; 32] and [5; 32] to 0..=1023, to the last 1024 leaf indices and to 0x04030000..=0x040303ff. It compares the public keys and five signatures with reference.hex. The vectors come from evm/test/LeanXmss.t.sol at the lean-xmss pin. reference_verdicts reproduces all 33 accept and reject verdicts and the byte round trip. cargo testall in rust.yml runs these tests because lean_xmss is a workspace member. The inputs differ from those of the Lean Tests/Spec.lean, so the two checks share no vector.",
+      "refs": [
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "crates/lean_xmss/src/reference.rs"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "crates/lean_xmss/tests/lean_xmss/reference.hex"},
+        {"repo": "ethereum/lean-xmss", "commit": "627950c605b243fa4abbf5942ec8037e30951586", "path": "evm/test/LeanXmss.t.sol"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": ".github/workflows/rust.yml"}
+      ]
+    },
+    {
+      "label": "Rust signer against the specification",
+      "from": "Rust signer",
+      "to": "Lean signer",
+      "status": "gap",
+      "what": "No Lean statement concerns the Rust key_gen or sign. The Rust tests check no answer of the Lean specification.",
+      "evidence": "formal/LIMITATIONS.md says that the signers have no Lean specification in leanVM and that only their own known answers check them. No test runs key_gen over every leaf index. known_answer.hex was written by this crate's write_known_answers over a made-up tree level 10, so it pins regressions only. hash_layout recomputes each hash input from the byte layout, including the derivation of P, the first randomizer and a full verification, for a key over 0..=3. The Rust code also differs from Spec.sign in three ways. It panics where the specification returns none, when the search fails or when a leaf index is outside a pruned key's range. It keeps only tree level 10 and rebuilds the levels above. It supports pruned keys, which the specification and leanXMSS.security exclude.",
+      "close": "Add the vectors of Tests/Spec.lean to the Rust tests: seed 80..9f, the pruned key over 0..=1023 at 235, and P and the one-time keys at 0 and 1 of the specified key. To close the gap, prove the Rust signer equal to Spec.sign.",
+      "refs": [
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/LIMITATIONS.md"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "crates/lean_xmss/src/scheme.rs"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "crates/lean_xmss/src/wots.rs"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "crates/lean_xmss/tests/lean_xmss/scheme.rs"},
+        {"repo": "ethereum/lean-xmss", "commit": "627950c605b243fa4abbf5942ec8037e30951586", "path": "formal/Scheme/Spec.lean", "decl": "leanXMSS.Spec.keygen"}
+      ]
+    },
+    {
+      "label": "Signer hashes",
+      "from": "Keccak-256 and SHAKE256",
+      "to": "Rust signer",
+      "status": "checked",
+      "what": "The signer hashes through the keccak256 crate's one-shot and batched Keccak-256 and SHAKE256.",
+      "evidence": "Crate tests compare hash and shake256 with the sha3 crate across block boundaries. They compare hash_many, shake256_many and keccak_f_many with the one-shot forms. rust.yml runs them, together with a separate keccak256 run on the x86-64 baseline. The machine-code proofs cover the verifiers only, as built by Bridge/rustc/build.sh. They do not cover the signer's hashing. The Lean theorems model Keccak-f[1600] as a random permutation.",
+      "refs": [
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "crates/keccak256/src/lib.rs"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "crates/lean_xmss/src/hash.rs"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": ".github/workflows/rust.yml"}
+      ]
+    },
+    {
+      "label": "Stored key",
+      "from": "Key cache",
+      "to": "Rust signer",
+      "status": "trusted",
+      "what": "A key loaded with from_cache_bytes signs correctly only if the caller supplies the authentic public key.",
+      "evidence": "from_cache_bytes rederives P from the seed and the stored range. It also checks that the stored level-10 nodes hash to the given root. Nothing ties that root to the seed. As the doc comment says, a forged root and cache can make the key sign again at a one-time key that it already used. The cache_round_trip test refuses truncated caches, tampered caches, swapped ranges and caches from another key. No theorem covers a stored key.",
+      "refs": [
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "crates/lean_xmss/src/scheme.rs"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "crates/lean_xmss/src/tree.rs"}
+      ]
+    },
+    {
+      "label": "Rust binding",
+      "from": "lean-pq",
+      "to": "Rust signer",
+      "status": "checked",
+      "what": "lean_pq::xmss::SecretKey::sign calls lean_xmss::sign. It returns an error, not a panic, for a leaf index outside the key's range.",
+      "evidence": "SecretKey::from_seed calls key_gen over every leaf index, and generate draws the seed from the operating system. bindings/rust/tests/xmss.rs signs and verifies with pruned keys and loads keys from caches. xmss_known_answer.rs checks verification only, against the fixtures of crates/lean_xmss. bindings-ci.yml runs cargo test -p lean-pq. No test compares the binding's signatures with an external vector.",
+      "refs": [
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "bindings/rust/src/xmss.rs"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "bindings/rust/tests/xmss.rs"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": ".github/workflows/bindings-ci.yml"}
+      ]
+    },
+    {
+      "label": "Leaf index state",
+      "from": "Caller",
+      "to": "lean-pq",
+      "status": "trusted",
+      "what": "The caller chooses each leaf index and must never request one twice. The seed must be uniformly random.",
+      "evidence": "Neither lean_xmss nor lean-pq records used leaf indices. In leanXMSS.security, a run that requests one leaf index twice is a loss (NoIndexReused). The theorem therefore excludes even a second request for the same message. The Rust documentation forbids signing only two different messages at one leaf index. The security statement also excludes several keys, pruned keys, a seed that is not uniformly random, and any link to an implementation.",
+      "refs": [
+        {"repo": "ethereum/lean-xmss", "commit": "627950c605b243fa4abbf5942ec8037e30951586", "path": "formal/Statements/Security.lean", "decl": "leanXMSS.security"},
+        {"repo": "ethereum/lean-xmss", "commit": "627950c605b243fa4abbf5942ec8037e30951586", "path": "formal/Model/SignatureScheme.lean", "decl": "leanXMSS.Model.NoIndexReused"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "bindings/rust/src/xmss.rs"}
+      ]
+    }
+  ],
+  "statements": [
+    {"repo": "ethereum/lean-xmss", "commit": "627950c605b243fa4abbf5942ec8037e30951586", "path": "formal/Statements/Correctness.lean", "decl": "leanXMSS.correctness",
+     "gloss": "An adversary chooses a 32-byte seed, leaf index and 40-byte message after q queries to the random permutation and its inverse. For a full tree the signing failure probability is at most (q + 2^41)²/2^508. A returned signature always verifies. Failure means the search exhausts 2^32 attempts. This covers the Lean signer, not Rust."},
+    {"repo": "ethereum/lean-xmss", "commit": "627950c605b243fa4abbf5942ec8037e30951586", "path": "formal/Proof/Correctness/Fixed.lean", "decl": "leanXMSS.Spec.Gen.verify_signTries",
+     "gloss": "Under every fixed hash, the verifier accepts any signature that the specified signer returns. A failure can only be a missing signature."},
+    {"repo": "ethereum/lean-xmss", "commit": "627950c605b243fa4abbf5942ec8037e30951586", "path": "formal/Statements/Costs.lean", "decl": "leanXMSS.signingCost",
+     "gloss": "The specified signer returns within 9,627,535 permutation calls, except with probability (q + 1) * 2^-160, when the adversary has seen signatures at other leaf indices."},
+    {"repo": "ethereum/lean-xmss", "commit": "627950c605b243fa4abbf5942ec8037e30951586", "path": "formal/Model/SignatureScheme.lean", "decl": "leanXMSS.Model.NoIndexReused",
+     "gloss": "The security game's condition on the signing transcript: no two requests are at one leaf index."}
+  ]
+}

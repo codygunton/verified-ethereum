@@ -240,6 +240,9 @@
       transition: border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
     }
     .step-card a, .pane-left > a { display: block; font-size: .83rem; color: #125e53; overflow-wrap: anywhere; }
+    .step-status { margin-left: .65em; font: bold .77rem monospace; text-transform: uppercase; }
+    .step-card:has(.step-status) { overflow-wrap: anywhere; }
+    .step-card ul:has(+ a) { margin-bottom: 10px; }
     .step-card[data-role="trusted"] { border-left-color: #a34323; }
     .step-card[data-role="proved"] { border-left-color: #12634e; }
     .step-card[data-role="untrusted"] { border-left-color: #50645d; }
@@ -589,7 +592,8 @@ flowchart TD
       let panStartX = 0, panStartY = 0, panOriginX = 0, panOriginY = 0;
       let pinchStartDist = 1, pinchStartZ = 1, pinchWorldX = 0, pinchWorldY = 0;
 
-      const nodeArrows = configure() ?? {
+      const graph = configure();
+      const nodeArrows = graph ?? {
         SRC: [1], ASM: [1, 2, 10], AST: [2, 3, 4], SYMOUT: [3, 6],
         SEM: [4, 7, 15], SUF: [5], SPEC: [5, 8], PROOFTERM: [6, 7, 8, 9],
         THM: [9], ARCHIVE: [10, 11], ELF: [11, 12, 13], BIND: [12],
@@ -731,11 +735,9 @@ flowchart TD
         flowchart: { useMaxWidth: false, htmlLabels: true }
       });
       await mermaid.run({ nodes: [diagramEl] });
-      if (frame.clientWidth < 600 && stepCount > 4) {
-        focusReadableView(0.75, false);
-      } else {
-        fitDiagram(false);
-      }
+      fitDiagram(false);
+      if (graph && z < 0.7) focusReadableView(0.85, false);
+      if (!graph && frame.clientWidth < 600) focusReadableView(0.75, false);
 
       frame.addEventListener('wheel', (event) => {
         event.preventDefault();

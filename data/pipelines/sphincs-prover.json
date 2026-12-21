@@ -1,0 +1,108 @@
+{
+ "description": "For a signature scheme, the prover is the signer. The Lean theorems concern Spec.scheme, the Lean key generation and signer, in the random-permutation model. The Rust signer of leanVM and the lean-pq binding are tested against known answers and are not proved equal to the Lean signer.",
+ "steps": [
+  {
+   "label": "Signer correctness",
+   "from": "Lean signer",
+   "to": "Accepted signature (model)",
+   "status": "proved",
+   "what": "For each profile, an adversary chooses a 32-byte seed and a 40-byte message after q ≥ 1 calls of π and π⁻¹. Spec.sign under the keys of that seed fails to return a signature that Spec.verify accepts with probability at most q²/2^436.",
+   "evidence": "leanSphincs.correctness instantiates Model.Correct for Spec.scheme profile, the game that runs keygen, sign and verify against the lazily sampled random permutation. The proof (Correctness.specScheme_correct) treats both profiles. Failure means that the randomizer search or a WOTS+C counter search exhausts its 2^32 attempts. The theorem says nothing about concrete Keccak-f[1600] or about an implementation.",
+   "refs": [
+    {"repo": "ethereum/lean-sphincs", "commit": "d06a1ad1e1173ff2a8fcdcfd7233e633ab85423f", "path": "formal/Statements/Correctness.lean", "decl": "leanSphincs.correctness"},
+    {"repo": "ethereum/lean-sphincs", "commit": "d06a1ad1e1173ff2a8fcdcfd7233e633ab85423f", "path": "formal/Model/Correctness.lean", "decl": "leanSphincs.Model.Correct"},
+    {"repo": "ethereum/lean-sphincs", "commit": "d06a1ad1e1173ff2a8fcdcfd7233e633ab85423f", "path": "formal/Scheme/Spec.lean", "decl": "leanSphincs.Spec.sign"}
+   ]
+  },
+  {
+   "label": "Signing cost",
+   "from": "Lean signer",
+   "to": "Bounded signing work (model)",
+   "status": "proved",
+   "what": "Standard profile: key generation makes at most 628,748 calls of π. Within 130,687 signing requests, the signer returns a signature within 355,857 calls of π, except with probability (q + 1)·2^-160. The automated profile has its own theorems, with 643,825,664, 33,981,680 and 365,904.",
+   "evidence": "fixedCostsStandardUsers and signingCostStandardUsers are stated over Spec.scheme .standard in the random-permutation model. They count calls of the Lean algorithms and do not bound the running time of the Rust code.",
+   "refs": [
+    {"repo": "ethereum/lean-sphincs", "commit": "d06a1ad1e1173ff2a8fcdcfd7233e633ab85423f", "path": "formal/Statements/Costs.lean", "decl": "leanSphincs.signingCostStandardUsers"},
+    {"repo": "ethereum/lean-sphincs", "commit": "d06a1ad1e1173ff2a8fcdcfd7233e633ab85423f", "path": "formal/Statements/Costs.lean", "decl": "leanSphincs.fixedCostsStandardUsers"}
+   ]
+  },
+  {
+   "label": "Lean against the Python reference",
+   "from": "Lean signer",
+   "to": "Python reference signer",
+   "status": "checked",
+   "what": "Lean evaluates the specification over Keccak-f[1600] on a standard-profile signature produced by sphincs.py: seed 80…9f and message a0…c7.",
+   "evidence": "Tests/Spec.lean runs Spec over keccakF. Its #guard checks show that Spec.verify accepts the signature and rejects modified inputs. The key derivation yields P ‖ SK.prf, the one-time keys of top leaves 0 and 1023 and the ten surrogates match, the surrogates fold from the given kept root to PK.root, and Spec.randomizer selects R after 877 attempts. lake build runs these checks through the default target Tests. Lean never runs keygen or sign end to end, the kept root is an input, the FORS and lower-layer outputs are checked only through verification, and the automated profile has no signature vector.",
+   "refs": [
+    {"repo": "ethereum/lean-sphincs", "commit": "d06a1ad1e1173ff2a8fcdcfd7233e633ab85423f", "path": "formal/Tests/Spec.lean", "decl": "Tests.Spec.keccakF"},
+    {"repo": "ethereum/lean-sphincs", "commit": "d06a1ad1e1173ff2a8fcdcfd7233e633ab85423f", "path": "formal/lakefile.toml"},
+    {"repo": "ethereum/lean-sphincs", "commit": "d06a1ad1e1173ff2a8fcdcfd7233e633ab85423f", "path": "evm/sphincs.py"}
+   ],
+   "close": "Run Spec.keygen and Spec.sign over keccakF in a test and compare their output byte for byte with a reference signature of each profile."
+  },
+  {
+   "label": "Rust against the Python reference",
+   "from": "Python reference signer",
+   "to": "Rust signer",
+   "status": "checked",
+   "what": "For seeds [9; 32] and [7; 32], the Rust key_gen and sign reproduce the four python_key vectors from lean-sphincs at the pinned commit byte for byte. Rust verify returns the reference verdict on all 37 cases, 10 of which accept.",
+   "evidence": "crates/lean_sphincs/src/reference.rs has two tests, reference_keys_and_signatures and reference_verdicts, which read reference.hex. Its header names evm/test/LeanSphincs.t.sol at d06a1ad1. CI runs both tests through `cargo testall`, which expands to `test --release --workspace`. The no-std job runs only reference_verdicts. The vector seeds are named in the Rust test, not in lean-sphincs. The Lean vector, with seed 80…9f, is not run in Rust. The crate's own known_answer.hex was generated by this crate, by the ignored test write_known_answers, so it is only a regression pin.",
+   "refs": [
+    {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "crates/lean_sphincs/src/reference.rs"},
+    {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "crates/lean_sphincs/tests/lean_sphincs/reference.hex"},
+    {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": ".github/workflows/rust.yml"},
+    {"repo": "ethereum/lean-sphincs", "commit": "d06a1ad1e1173ff2a8fcdcfd7233e633ab85423f", "path": "evm/test/LeanSphincs.t.sol"}
+   ]
+  },
+  {
+   "label": "No Lean bound on the Rust signer",
+   "from": "Lean signer",
+   "to": "Rust signer",
+   "status": "gap",
+   "what": "No theorem relates the Rust signer to Spec.sign, and leanVM has no Lean specification of key generation or signing. Rust implements only the standard profile, with KEPT_HEIGHT fixed at 10. Rust panics in the cases where Spec.sign returns none: an exhausted randomizer search or WOTS+C counter search.",
+   "evidence": "formal/LIMITATIONS.md states that the signers have no Lean specification in leanVM. crates/lean_sphincs/src/scheme.rs implements LeanSphincsExpandedSecretKey::sign with assert! and expect at both searches. tests/lean_sphincs/scheme.rs checks the byte layout of every hash input and replays a full verification by hand. These are tests, not a refinement proof. The doc comment's bound of 2^-1000 on a panic is not a Lean theorem.",
+   "refs": [
+    {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/LIMITATIONS.md"},
+    {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "crates/lean_sphincs/src/scheme.rs"},
+    {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "crates/lean_sphincs/tests/lean_sphincs/scheme.rs"}
+   ],
+   "close": "Prove that the Rust key_gen and sign refine Spec.keygen and Spec.sign at b = 10, or test them against Lean outputs over Keccak-f[1600]."
+  },
+  {
+   "label": "lean-pq wrapper",
+   "from": "Rust signer",
+   "to": "lean-pq signer",
+   "status": "checked",
+   "what": "lean_pq::sphincs::SecretKey wraps LeanSphincsExpandedSecretKey. from_seed calls new, and sign calls its sign. Signing is deterministic and keeps no state.",
+   "evidence": "bindings/rust/src/sphincs.rs passes every call through without changing it. bindings/rust/tests/sphincs_known_answer.rs reproduces the public key and signature of crates/lean_sphincs's known_answer.hex through the binding. That file is the Rust crate's own output, so the test checks the wrapper and not the scheme. Verification in the binding uses the proved assembly verifier, not the code in this pipeline.",
+   "refs": [
+    {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "bindings/rust/src/sphincs.rs"},
+    {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "bindings/rust/tests/sphincs_known_answer.rs"}
+   ]
+  },
+  {
+   "label": "Caller obligations",
+   "from": "lean-pq signer",
+   "to": "Caller",
+   "status": "trusted",
+   "what": "The caller must keep each key within 130,687 signing requests, including repeats and requests that fail. The seed must be uniform and secret.",
+   "evidence": "unforgeabilityStandardUsers assumes maxSignings = 130,687 and Spec.scheme.sampleSeed, a uniform 32-byte seed. Neither the Rust crate nor the binding counts signatures. SIGNATURE_LIMIT is only a constant, and the lean-sphincs README states that the reference implementations do not enforce limits. SecretKey::generate takes the seed from getrandom, so the operating system's randomness is trusted. Dropping the key wipes it on a best-effort basis, and side channels are outside the model.",
+   "refs": [
+    {"repo": "ethereum/lean-sphincs", "commit": "d06a1ad1e1173ff2a8fcdcfd7233e633ab85423f", "path": "formal/Statements/Security.lean", "decl": "leanSphincs.unforgeabilityStandardUsers"},
+    {"repo": "ethereum/lean-sphincs", "commit": "d06a1ad1e1173ff2a8fcdcfd7233e633ab85423f", "path": "formal/Scheme/Spec.lean", "decl": "leanSphincs.Spec.Profile.limit"},
+    {"repo": "ethereum/lean-sphincs", "commit": "d06a1ad1e1173ff2a8fcdcfd7233e633ab85423f", "path": "README.md"},
+    {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "bindings/rust/src/sphincs.rs"}
+   ],
+   "close": "Track the number of signing requests per key outside the library and refuse requests beyond 130,687."
+  }
+ ],
+ "statements": [
+  {"repo": "ethereum/lean-sphincs", "commit": "d06a1ad1e1173ff2a8fcdcfd7233e633ab85423f", "path": "formal/Statements/Correctness.lean", "decl": "leanSphincs.correctness",
+   "gloss": "For either profile, an adversary chooses a 32-byte seed and a 40-byte message after q ≥ 1 queries to the random permutation and its inverse. The signing failure probability is at most q²/2^436. A returned signature always verifies. Failure means a search exhausts 2^32 attempts. This covers the Lean signer, not Rust.",
+   "provedBy": {"repo": "ethereum/lean-sphincs", "commit": "d06a1ad1e1173ff2a8fcdcfd7233e633ab85423f", "path": "formal/Proof/Correctness/Spec.lean", "decl": "leanSphincs.Correctness.specScheme_correct"}},
+  {"repo": "ethereum/lean-sphincs", "commit": "d06a1ad1e1173ff2a8fcdcfd7233e633ab85423f", "path": "formal/Statements/Costs.lean", "decl": "leanSphincs.signingCostStandardUsers",
+   "gloss": "In the standard profile, within 130,687 requests, the Lean signer returns a signature within 355,857 calls of π, except with probability (q + 1)·2^-160."},
+  {"repo": "ethereum/lean-sphincs", "commit": "d06a1ad1e1173ff2a8fcdcfd7233e633ab85423f", "path": "formal/Statements/Costs.lean", "decl": "leanSphincs.fixedCostsStandardUsers",
+   "gloss": "In the standard profile, Lean key generation makes at most 628,748 calls of π, and verification makes at most 920."}
+ ]
+}

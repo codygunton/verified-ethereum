@@ -1,0 +1,162 @@
+{
+  "description": "The proof covers the 757-byte Geas runtime at 2ec7315e. It does not cover the 908-byte runtime at this site's scheme revision, 627950c6. The Lean scheme stayed the same, but the calling convention changed. The proof names no deployed address.",
+  "steps": [
+    {
+      "from": "main.eas at 2ec7315e",
+      "to": "Proved runtime (757 B)",
+      "label": "Assembly",
+      "status": "checked",
+      "what": "geas v0.3.3 assembles evm/asm/main.eas into evm/bytecode/leanxmss.hex. The theorem concerns these bytes, so it does not trust geas or the source.",
+      "evidence": "The CI job of lean-xmss-fv at d63f5274 (run 50071442266, success) assembles its copy of main.eas with geas v0.3.3 and compares the output with leanxmss.hex. That copy and the hex are byte-identical to lean-xmss at 2ec7315e. The runtime is 757 bytes, with SHA-256 eaab231f547bd9866c20f94c80cb7a14da43f476ec1314a98a0ac69b6c53939b and Keccak-256 49146061ac8e9d1a6e6cf6e3445ab79990103d4149b1f2497d60da94f2e74fd8.",
+      "refs": [
+        {"repo": "tcoratger/lean-xmss-fv", "commit": "d63f5274d8632d51519e46aacf826fbcbd3ba8b7", "path": ".github/workflows/ci.yml"},
+        {"repo": "ethereum/lean-xmss", "commit": "2ec7315e0908a743d2e10a41cd6b36ce53c3d91d", "path": "evm/asm/main.eas"},
+        {"repo": "ethereum/lean-xmss", "commit": "2ec7315e0908a743d2e10a41cd6b36ce53c3d91d", "path": "evm/bytecode/leanxmss.hex"}
+      ]
+    },
+    {
+      "from": "Proved runtime (757 B)",
+      "to": "CODE",
+      "label": "Lean constant",
+      "status": "checked",
+      "what": "tools/generate-code.py writes LeanXmssFv/Code.lean, which holds the runtime as one big-endian number of 757 bytes.",
+      "evidence": "The script fails if the hex does not have the size and SHA-256 recorded in evm/bytecode/leanxmss.json. With --check it fails if Code.lean differs from what it would write. CI runs it with --check. The literal in CODE_NUMBER matches leanxmss.hex.",
+      "refs": [
+        {"repo": "tcoratger/lean-xmss-fv", "commit": "d63f5274d8632d51519e46aacf826fbcbd3ba8b7", "path": "tools/generate-code.py"},
+        {"repo": "tcoratger/lean-xmss-fv", "commit": "d63f5274d8632d51519e46aacf826fbcbd3ba8b7", "path": "evm/bytecode/leanxmss.json"},
+        {"repo": "tcoratger/lean-xmss-fv", "commit": "d63f5274d8632d51519e46aacf826fbcbd3ba8b7", "path": "LeanXmssFv/Code.lean", "decl": "LeanXmssFv.CODE"}
+      ]
+    },
+    {
+      "from": "EthLib semantics",
+      "to": "EVM verdict",
+      "label": "EVM model",
+      "status": "trusted",
+      "what": "The theorem is stated in EthLib at 9628260d: its opcode semantics, its gas and its program logic. Spec is total correctness. From the start frame, the deterministic steps reach a stopped frame that satisfies the postcondition.",
+      "evidence": "lakefile.lean pins EthLib 9628260d. The gas meter is a single Nat counter (Evm fork Nat). The theorem says nothing about the EIP-8037 state gas meter from Glamsterdam. For Hegotá, EthLib does not yet specify the fork, so the statement uses EthLib's rules as written. This guide does not check EthLib against execution clients.",
+      "refs": [
+        {"repo": "tcoratger/lean-xmss-fv", "commit": "d63f5274d8632d51519e46aacf826fbcbd3ba8b7", "path": "lakefile.lean"},
+        {"repo": "ethereum/EthLib", "commit": "9628260d5355f7ab5cee0583c1923646150d0fc1", "path": "EthLib/Execution/Proofs/Evm/Logic/Triple.lean", "decl": "EthLib.Execution.Evm.Logic.Spec"},
+        {"repo": "ethereum/EthLib", "commit": "9628260d5355f7ab5cee0583c1923646150d0fc1", "path": "EthLib/Execution/Proofs/Blocks/SystemCall/Contract.lean", "decl": "EthLib.Execution.Blocks.SystemCall.Answer"}
+      ]
+    },
+    {
+      "from": "Call conditions",
+      "to": "EVM verdict",
+      "label": "Hypotheses",
+      "status": "trusted",
+      "what": "There are three hypotheses: the fork is Shanghai or later (.shapella ≤ fork), the calldata is shorter than 2^64 bytes, and the frame has at least GAS_BOUND = 19,874 gas. The caller, the value, the calldata, the static flag, the state, the substate and the return data are free.",
+      "evidence": "The gas bound is the dispatcher's 246 plus the body's 19,628, each a sum of proved segments. Examples in Main.lean check that 20,289 gas (warm) and 22,789 gas (cold) immediately before the STATICCALL are the least amounts that forward 19,874 under EthLib's EIP-150 rule at Pectra. These two figures assume that the call asks for all gas, sends no value and grows no memory. A frame with less gas is not covered.",
+      "close": "Run the verifier only on Shanghai or later, and forward at least 19,874 gas to the frame. Under EIP-8037, also check the state gas, which the theorem does not model.",
+      "refs": [
+        {"repo": "tcoratger/lean-xmss-fv", "commit": "d63f5274d8632d51519e46aacf826fbcbd3ba8b7", "path": "LeanXmssFv/Main.lean", "decl": "LeanXmssFv.GAS_BOUND"},
+        {"repo": "tcoratger/lean-xmss-fv", "commit": "d63f5274d8632d51519e46aacf826fbcbd3ba8b7", "path": "LeanXmssFv/Dispatch.lean", "decl": "LeanXmssFv.DISPATCH_GAS"}
+      ]
+    },
+    {
+      "from": "CODE",
+      "to": "EVM verdict",
+      "label": "Main theorem",
+      "status": "proved",
+      "what": "Under the hypotheses, the frame starts at pc 0 of CODE with an empty stack and empty memory, and runs to a stop. It returns the 32-byte word answer, or reverts with no output when answer is none. Its state reads as the start state, with the same accounts, storage, transient storage and codes, and its substate is unchanged, so it writes no log.",
+      "evidence": "LeanXmssFv.answers at d63f5274. Checks/Axioms.lean fails the build unless answers and keccak256_eq depend only on propext, Classical.choice and Quot.sound. CI builds LeanXmssFv and Checks with --wfail, and the job passed on d63f5274.",
+      "refs": [
+        {"repo": "tcoratger/lean-xmss-fv", "commit": "d63f5274d8632d51519e46aacf826fbcbd3ba8b7", "path": "LeanXmssFv/Main.lean", "decl": "LeanXmssFv.answers"},
+        {"repo": "tcoratger/lean-xmss-fv", "commit": "d63f5274d8632d51519e46aacf826fbcbd3ba8b7", "path": "Checks/Axioms.lean"}
+      ]
+    },
+    {
+      "from": "EVM verdict",
+      "to": "Spec.verify over Keccak-f[1600]",
+      "label": "Answer and decoding",
+      "status": "proved",
+      "what": "answer is none when the calldata does not decode or the call carries value. Otherwise it is 1 if accepts holds and 0 if not. accepts runs Spec.verify of lean-xmss on the key P ‖ root, the message m0 ‖ m1[0..8] and the signature, and answers the permutation oracle with Keccak-f[1600].",
+      "evidence": "decode states the code's own checks for verify(bytes20,bytes20,bytes32,bytes8,bytes), selector 0xfa09dd53. The calldata must hold at least 196 bytes. The low 12 bytes of the P and root words and the low 24 bytes of the m1 word must be zero. The offset word must be 0xa0. The length must be below 2^64, and the signature must end inside the calldata. Bytes after the signature are not read. A signature that is not 2,264 bytes long decodes and returns 0. The signature begins with a 4-byte big-endian leaf index. keccak256_eq proves that EthLib's Keccak-256 equals lean-xmss' Keccak-256 on every input.",
+      "refs": [
+        {"repo": "tcoratger/lean-xmss-fv", "commit": "d63f5274d8632d51519e46aacf826fbcbd3ba8b7", "path": "LeanXmssFv/Main.lean", "decl": "LeanXmssFv.answer"},
+        {"repo": "tcoratger/lean-xmss-fv", "commit": "d63f5274d8632d51519e46aacf826fbcbd3ba8b7", "path": "LeanXmssFv/Spec.lean", "decl": "LeanXmssFv.decode"},
+        {"repo": "tcoratger/lean-xmss-fv", "commit": "d63f5274d8632d51519e46aacf826fbcbd3ba8b7", "path": "LeanXmssFv/Spec.lean", "decl": "LeanXmssFv.accepts"},
+        {"repo": "tcoratger/lean-xmss-fv", "commit": "d63f5274d8632d51519e46aacf826fbcbd3ba8b7", "path": "LeanXmssFv/Keccak.lean", "decl": "LeanXmssFv.keccak256_eq"}
+      ]
+    },
+    {
+      "from": "Spec.verify over Keccak-f[1600]",
+      "to": "Spec.verify at 627950c6",
+      "label": "Scheme pin",
+      "status": "checked",
+      "what": "The proof imports formal/ of lean-xmss at 2ec7315e. The site pins lean-xmss at 627950c6, its child commit.",
+      "evidence": "The GitHub comparison 2ec7315e...627950c6 shows one commit, PR #62, and 21 changed files. None is under formal/, so Scheme/Spec.lean and Scheme/Keccak.lean are identical at the two commits.",
+      "refs": [
+        {"repo": "tcoratger/lean-xmss-fv", "commit": "d63f5274d8632d51519e46aacf826fbcbd3ba8b7", "path": "lake-manifest.json"},
+        {"repo": "ethereum/lean-xmss", "commit": "2ec7315e0908a743d2e10a41cd6b36ce53c3d91d", "path": "formal/Scheme/Spec.lean", "decl": "leanXMSS.Spec.verify"},
+        {"repo": "ethereum/lean-xmss", "commit": "627950c605b243fa4abbf5942ec8037e30951586", "path": "formal/Scheme/Spec.lean", "decl": "leanXMSS.Spec.verify"}
+      ]
+    },
+    {
+      "from": "Spec.verify at 627950c6",
+      "to": "Security theorem",
+      "label": "Instantiation",
+      "status": "trusted",
+      "what": "The security theorem of lean-xmss is stated in the random-permutation model. The EVM theorem uses the same Spec.verify with Keccak-f[1600] as the permutation.",
+      "evidence": "keccakF in LeanXmssFv/Spec.lean answers forward queries with Keccak.keccakF1600. The verifier makes no coin or inverse query, so the other two answers are never read. The EVM proof itself assumes nothing about Keccak-f[1600]. Applying the security bound to this instance assumes that Keccak-f[1600] behaves as a random permutation.",
+      "refs": [
+        {"repo": "tcoratger/lean-xmss-fv", "commit": "d63f5274d8632d51519e46aacf826fbcbd3ba8b7", "path": "LeanXmssFv/Spec.lean", "decl": "LeanXmssFv.keccakF"},
+        {"repo": "ethereum/lean-xmss", "commit": "627950c605b243fa4abbf5942ec8037e30951586", "path": "formal/Statements/Security.lean", "decl": "leanXMSS.security"}
+      ]
+    },
+    {
+      "from": "main.eas at 627950c6",
+      "to": "Runtime at 627950c6 (908 B)",
+      "label": "Upstream assembly",
+      "status": "checked",
+      "what": "At the site's pin, geas v0.3.3 assembles a rewritten main.eas into a 908-byte runtime that targets Shanghai.",
+      "evidence": "evm/Makefile check reassembles main.eas and ctor.eas and compares them with the committed hex. make test then runs the Foundry suite of vectors, bit flips and ABI edge cases. The EVM and Python job passed at 627950c6. The runtime has SHA-256 82fc233ceb6da9c110e8ca99eb4f678e29282aeac05d02bc92e4600d020abcff and Keccak-256 34334d08c800f1af261fec61ad580792487f1113de46147bb9c4587a167972ac. Tests are the only evidence for these bytes.",
+      "refs": [
+        {"repo": "ethereum/lean-xmss", "commit": "627950c605b243fa4abbf5942ec8037e30951586", "path": "evm/Makefile"},
+        {"repo": "ethereum/lean-xmss", "commit": "627950c605b243fa4abbf5942ec8037e30951586", "path": ".github/workflows/evm.yml"},
+        {"repo": "ethereum/lean-xmss", "commit": "627950c605b243fa4abbf5942ec8037e30951586", "path": "evm/bytecode/leanxmss.hex"}
+      ]
+    },
+    {
+      "from": "Runtime at 627950c6 (908 B)",
+      "to": "Proved runtime (757 B)",
+      "label": "Version difference",
+      "status": "gap",
+      "what": "The runtime at the site's pin is not the proved runtime, so the theorem does not cover it.",
+      "evidence": "PR #62 changes the ABI to verify(bytes pk, bytes message, bytes sig), selector 0xde8f50a1. The new code requires the canonical offsets 0x60, 0xc0 and 0x120. It returns false for valid-ABI lengths other than 40, 40 and 2,264. It reverts on dirty padding only for those lengths. The proved code takes verify(bytes20,bytes20,bytes32,bytes8,bytes), with selector 0xfa09dd53 and offset 0xa0. The two runtimes differ in size (908 and 757 bytes), in hash and in RUNTIME_CODEHASH in evm/src/LeanXmss.sol (0x34334d08… and 0x49146061…). PR #62 also removes gas.json, gen.py and LeanXmssDeployer.sol.",
+      "close": "Retarget lean-xmss-fv to 627950c6, re-proving decode, the dispatcher and the gas bound for the new ABI. Until then, rely only on the runtime with Keccak-256 0x49146061….",
+      "refs": [
+        {"repo": "ethereum/lean-xmss", "commit": "627950c605b243fa4abbf5942ec8037e30951586", "path": "evm/asm/main.eas"},
+        {"repo": "ethereum/lean-xmss", "commit": "627950c605b243fa4abbf5942ec8037e30951586", "path": "evm/README.md"},
+        {"repo": "ethereum/lean-xmss", "commit": "627950c605b243fa4abbf5942ec8037e30951586", "path": "evm/src/LeanXmss.sol"},
+        {"repo": "ethereum/lean-xmss", "commit": "2ec7315e0908a743d2e10a41cd6b36ce53c3d91d", "path": "evm/src/LeanXmss.sol"}
+      ]
+    },
+    {
+      "from": "Deployed contract",
+      "to": "Proved runtime (757 B)",
+      "label": "Deployment",
+      "status": "trusted",
+      "what": "The theorem starts from byte zero of CODE, not from a deployment transaction or an address. The constructor ctor.eas (767-byte initcode at 2ec7315e) and the CREATE2 deployer are not proved. Neither repository names a deployed address.",
+      "evidence": "At 2ec7315e, LeanXmss.requireValidVerifier compares extcodehash with RUNTIME_CODEHASH 0x49146061ac8e9d1a6e6cf6e3445ab79990103d4149b1f2497d60da94f2e74fd8, the Keccak-256 of the proved runtime. At 627950c6 the same helper pins 0x34334d08…, the unproved runtime, so a consumer that uses the helper at the site's pin accepts only code that the theorem does not cover. This guide does not check a live chain.",
+      "close": "Before relying on a deployed verifier, check that its extcodehash equals 0x49146061ac8e9d1a6e6cf6e3445ab79990103d4149b1f2497d60da94f2e74fd8.",
+      "refs": [
+        {"repo": "ethereum/lean-xmss", "commit": "2ec7315e0908a743d2e10a41cd6b36ce53c3d91d", "path": "evm/src/LeanXmss.sol"},
+        {"repo": "ethereum/lean-xmss", "commit": "2ec7315e0908a743d2e10a41cd6b36ce53c3d91d", "path": "evm/asm/ctor.eas"},
+        {"repo": "tcoratger/lean-xmss-fv", "commit": "d63f5274d8632d51519e46aacf826fbcbd3ba8b7", "path": "evm/bytecode/leanxmss.json"}
+      ]
+    }
+  ],
+  "statements": [
+    {"repo": "tcoratger/lean-xmss-fv", "commit": "d63f5274d8632d51519e46aacf826fbcbd3ba8b7", "path": "LeanXmssFv/Main.lean", "decl": "LeanXmssFv.answers",
+     "gloss": "The hypotheses are a fork from Shanghai on, calldata shorter than 2^64 bytes and at least 19,874 gas on EthLib's single counter. Under them, the frame of the 757-byte runtime runs from pc 0 to a stop. It returns the word answer or reverts with no output. Its state reads as the start state, and its substate is unchanged. The theorem covers the runtime at lean-xmss 2ec7315e, not the one at 627950c6."},
+    {"repo": "tcoratger/lean-xmss-fv", "commit": "d63f5274d8632d51519e46aacf826fbcbd3ba8b7", "path": "LeanXmssFv/Main.lean", "decl": "LeanXmssFv.answer",
+     "gloss": "The call reverts when the calldata does not decode or carries value. Otherwise it returns 1 if leanXMSS accepts and 0 if not."},
+    {"repo": "tcoratger/lean-xmss-fv", "commit": "d63f5274d8632d51519e46aacf826fbcbd3ba8b7", "path": "LeanXmssFv/Spec.lean", "decl": "LeanXmssFv.decode",
+     "gloss": "The code's own decoding of verify(bytes20,bytes20,bytes32,bytes8,bytes): a canonical head with offset 0xa0, zero padding in the P, root and m1 words, and a signature that ends inside the calldata. It ignores trailing bytes and accepts any signature length below 2^64."},
+    {"repo": "tcoratger/lean-xmss-fv", "commit": "d63f5274d8632d51519e46aacf826fbcbd3ba8b7", "path": "LeanXmssFv/Spec.lean", "decl": "LeanXmssFv.accepts",
+     "gloss": "lean-xmss' Spec.verify on the key P ‖ root, the 40-byte message and the signature, with the permutation oracle answered by Keccak-f[1600]."},
+    {"repo": "tcoratger/lean-xmss-fv", "commit": "d63f5274d8632d51519e46aacf826fbcbd3ba8b7", "path": "LeanXmssFv/Keccak.lean", "decl": "LeanXmssFv.keccak256_eq",
+     "gloss": "EthLib's Keccak-256, which the KECCAK256 opcode uses, and lean-xmss' Keccak-256 give the same 32 bytes on every input."}
+  ]
+}

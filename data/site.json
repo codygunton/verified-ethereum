@@ -2,7 +2,7 @@
   "title": "Formal Verification of PQAI Ethereum",
   "release": "bindings-v0.25.0",
   "claimTitles": {"1": "Claim 1: the specification is secure", "2": "Claim 2: the machine code computes the specification", "3": "Claim 3: what runs is that machine code"},
-  "headline": "On Linux, every package that the release links runs the proved verifier machine code, except Java and .NET on AArch64. A program that you link runs it when your link keeps the proved instructions.",
+  "headline": "On Linux, the Lean checker passed on every library that the release links, except Java and .NET on AArch64, which passed a relaxed check that the theorems do not cover. A program that you link holds the proved instructions when your link keeps them. Run the checker to know.",
   "platforms": [
     {"id": "x86_64-linux", "label": "x86-64 Linux", "arch": "x86_64", "os": "linux"},
     {"id": "aarch64-linux", "label": "AArch64 Linux", "arch": "aarch64", "os": "linux"},
@@ -12,8 +12,8 @@
   "packages": [
     {"id": "wheels-addons", "label": "Python wheels, Node.js addons", "wrapper": "bool", "linux": "release-strict"},
     {"id": "java-dotnet", "label": "Java, .NET", "wrapper": "checked", "linux": "release-strict", "byPlatform": {"aarch64-linux": "release-relaxed"}},
-    {"id": "static-archive", "label": "Go, Zig, Nim, C (static archive)", "wrapper": "checked", "linux": "you-link"},
-    {"id": "source", "label": "Rust crate lean-pq, Python sdist", "wrapper": "bool", "linux": "you-link"}
+    {"id": "static-archive", "label": "Go, Zig, Nim (static archive)", "wrapper": "checked", "linux": "you-link"},
+    {"id": "source", "label": "Python sdist", "wrapper": "bool", "linux": "you-link"}
   ],
   "deliveries": {
     "release-strict": {"cell": "proved", "label": "proved"},
@@ -22,7 +22,7 @@
     "none": {"cell": "outside", "label": "Rust verifier, tested"}
   },
   "cellLegend": {
-    "proved": "The release links and checks this artifact. The theorems cover its verifier.",
+    "proved": "The release links this artifact and the Lean checker passed on it. The theorems cover its verifier.",
     "conditional": "You do the final link. The theorems cover it when your link keeps the proved instructions. Run the checker to know.",
     "gap": "Known gap: the check accepts code that the theorems do not cover.",
     "outside": "No proved code. The Rust verifier runs, checked on known answers.",

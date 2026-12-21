@@ -1,0 +1,228 @@
+{
+  "description": "The aggregation guest is one leanISA program that every node of an aggregation tree proves. The theorems cover the compiled bytecode, not the zkDSL source, and one node, not the tree. A valid execution decodes to a witness for the node relation. An accepted proof yields such a witness under the deployed IV, up to the knowledge soundness bound or a Keccak-256 collision. Claims held through children carry no knowledge of their own. Composition across the tree is an assumption.",
+  "steps": [
+    {
+      "label": "Compile the guest",
+      "from": "guests/lean_ethereum.py",
+      "to": "Rust guest bytecode",
+      "status": "untrusted",
+      "what": "unified_guest() compiles the zkDSL source with zkdsl_compiler. It repeats the compilation until the log size is a fixed point, because the recursion placeholders depend on the bytecode's own log size. The result has 2^19 instructions.",
+      "evidence": "No theorem concerns the source or the compiler. The end theorems quantify over the compiled program, so a compiler bug cannot make them false. It can only make the proved program differ from the intended one. The Rust test guest_compiles_reproducibly compares two compilations. protocol_version_pins_the_guest pins the Fiat-Shamir IV ec90bde6…01af80 to PROTOCOL_VERSION 12. The Lean comments cite the source by item names only, such as main, verify_sub and da_verify.",
+      "refs": [
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "guests/lean_ethereum.py"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "crates/aggregation/src/guest.rs"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "crates/aggregation/src/tests.rs"}
+      ]
+    },
+    {
+      "label": "Export the bytecode to Lean",
+      "from": "Rust guest bytecode",
+      "to": "Lean guestProgram",
+      "status": "checked",
+      "what": "The statement's guestProgram comes from generated data in formal/Spec/Data. The repository does not commit this data. Before each build, guest-export writes it from the result of aggregation::unified_guest() at the same commit. The Rust AggregateProof::verify checks proofs against the same unified_guest().bytecode().",
+      "evidence": "No theorem connects the Rust bytecode with guestProgram. node-vectors compares the Rust Fiat-Shamir IV with deployedIv guestProgram. This IV is Keccak-256 over all 2^23 bytecode words, so equality ties every instruction up to a Keccak-256 collision. When regen-guest.sh regenerates the files, roundtrip.py compares the exported blocks line by line with the Rust disassembly. guestProgram_eq proves that the statement's blocks are the function table that the proofs use. At 9e2be15, check-all.sh lean_vm vectors ran in lean-vm-formalization and passed: https://github.com/leanEthereum/leanVM/actions/runs/50159862311/job/154680853796.",
+      "close": "Run check-all.sh lean_vm vectors at the release commit. It runs guest-export and node-vectors, which compare the IVs.",
+      "refs": [
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/Spec/Guest/Node.lean", "decl": "LeanVM.Guest.guestProgram"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/Proofs/lean_vm/scripts/guest-export/src/export/bytecode.rs"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/Proofs/lean_vm/cli/NodeVectors.lean"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/Proofs/lean_vm/scripts/guest-export/roundtrip.py"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/Proofs/lean_vm/LeanVM/Guest/Bytecode.lean", "decl": "LeanVM.Guest.guestProgram_eq"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "crates/aggregation/src/proof.rs"}
+      ]
+    },
+    {
+      "label": "leanISA semantics",
+      "from": "Lean guestProgram",
+      "to": "Valid guest execution",
+      "status": "trusted",
+      "what": "ValidExecution defines a valid execution of guestProgram on a public input. Every guest theorem is stated in terms of it.",
+      "evidence": "Spec/LeanIsa.lean is part of the trusted statement and has no proof against another model. Its sections cite the ISA chapter of the leanVM specification. The VM specification page reviews this correspondence.",
+      "refs": [
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/Spec/LeanIsa.lean"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "doc/leanvm/body/02-vm-specification.tex"}
+      ]
+    },
+    {
+      "label": "Guest witness decoder",
+      "from": "Valid guest execution",
+      "to": "Decoding",
+      "status": "proved",
+      "what": "GuestKnowledgeSoundness holds for every valid execution of guestProgram on an input. Within the budget 2^18·steps + 2^24·2^logMemorySize + 2^36, the compiled decoder program outputs an IV, a statement and a witness. The statement's digest under that IV equals the input, and the witness satisfies NodeRelation for guestProgram under that IV.",
+      "evidence": "LeanVM.theorems_hold proves Security.Theorems at guestWitnessDecoderProgram. The guestKnowledgeSoundness field comes from guestKnowledge_of_decode and decoderObligations_hold. #print axioms guards pin the axioms to propext, Classical.choice and Quot.sound. The statement is deterministic and contains no probability. The decoded IV is arbitrary. The next step ties it to the deployed IV. The lean.yml push run does not replay modules through the kernel. Only nightly and manual runs do.",
+      "refs": [
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/Security/GuestSoundness.lean", "decl": "LeanVM.Node.GuestKnowledgeSoundness"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/Proofs/lean_vm/LeanVM/Ram/End/Decoder.lean", "decl": "LeanVM.Ram.End.guestKnowledge_of_decode"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/Proofs/lean_vm/LeanVM.lean", "decl": "LeanVM.theorems_hold"}
+      ]
+    },
+    {
+      "label": "Statement digest binding",
+      "from": "Decoding",
+      "to": "Node relation, deployed IV",
+      "status": "proved",
+      "what": "StatementDigestBinds covers two (IV, statement) pairs with equal digests. Either the IVs and statements are equal, or one of three byte pairs is a Keccak-256 collision. The pairs are the statement preimages and the two claim-list preimages. The DA digest enters the preimage as given.",
+      "evidence": "LeanVM.Guest.Binding.digest_binds proves the statement for the real keccak256, not the random permutation. A Keccak-256 collision therefore remains a possible explanation, as LIMITATIONS.md says.",
+      "refs": [
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/Security/GuestSoundness.lean", "decl": "LeanVM.Node.StatementDigestBinds"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/Proofs/lean_vm/LeanVM/Guest/Binding.lean", "decl": "LeanVM.Guest.Binding.digest_binds"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/Spec/Guest/Node.lean", "decl": "LeanVM.Node.statementDigest"}
+      ]
+    },
+    {
+      "label": "leanVM knowledge soundness",
+      "from": "Accepted proof",
+      "to": "Valid guest execution",
+      "status": "proved",
+      "what": "The extractor computed by knowledgeExtractorProgram reads the adversary's transcript and proof. For a proof that the Lean verifier accepts, it returns a valid execution except with probability (Q + 2^14)/2^128 + (Q + 2^14)²/2^255 for Q queries to π and π⁻¹.",
+      "evidence": "This is the leanVmKnowledgeSoundness field of Security.Theorems, proved by LeanVM.theorems_hold. It holds in the random-permutation model. Using the real Keccak-f[1600] is the Fiat-Shamir assumption in LIMITATIONS.md.",
+      "refs": [
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/Security/LeanVmSoundness.lean", "decl": "LeanVM.KnowledgeSoundness"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/Security/Theorems.lean", "decl": "Security.Theorems"}
+      ]
+    },
+    {
+      "label": "One-node composition",
+      "from": "Accepted proof",
+      "to": "Node relation, deployed IV",
+      "status": "proved",
+      "what": "AggregateSound applies in the knowledge soundness experiment. Suppose the verifier accepts a proof of guestProgram on the digest of statement s under deployedIv guestProgram. Then the decoder output on the extracted execution must give the deployed IV, s and a witness satisfying NodeRelation, or a Keccak-256 collision. Otherwise the probability bound applies: knowledgeSoundnessBound Q.",
+      "evidence": "Security.Corollaries.aggregateSound is derived from the Theorems fields alone by LeanVM.corollaries_of_theorems. LeanVM.corollaries_hold instantiates it at the compiled programs. The acceptance is the Lean verifier's acceptance of the VM proof. It does not check the root's deferred bytecode claim, which the step from Rust AggregateProof::verify covers. As the statement says, claims held through children carry no knowledge of their own.",
+      "refs": [
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/Security/Corollaries.lean", "decl": "LeanVM.Node.AggregateSound"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/Proofs/lean_vm/LeanVM/Corollaries.lean", "decl": "LeanVM.corollaries_of_theorems"}
+      ]
+    },
+    {
+      "label": "Root verifier",
+      "from": "Rust AggregateProof::verify",
+      "to": "Accepted proof",
+      "status": "checked",
+      "what": "The receiver runs the Rust AggregateProof::verify. It requires both claim lists to be strictly sorted. It verifies the VM proof against unified_guest().bytecode() and the statement digest. The digest includes the DA digest of the root and the membership challenge, which the verifier derives from the root. Last, it recomputes the bytecode polynomial at the deferred point and compares the result with the deferred value.",
+      "evidence": "Spec/Aggregate.lean states the same verifier in Lean as AggregateProof.verify. It decides BytecodeClaim.Holds for the deferred claim. No end theorem uses this definition, and no theorem equates the Rust and Lean verifiers. On the exported cases, aggregate-diff checks that the Lean AggregateProof.verify accepts the Rust proofs. It also checks that Lean rejects a flipped byte, other claims, a forged deferred value and unsorted claims. The leanVM verifier page covers the Rust verify_execution.",
+      "close": "check-all.sh vectors runs aggregate-diff. A theorem equating the Rust verifier with AggregateProof.verify would make this step proved.",
+      "refs": [
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "crates/aggregation/src/proof.rs"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/Spec/Aggregate.lean", "decl": "LeanVM.Aggregate.AggregateProof.verify"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/Proofs/lean_vm/cli/AggregateDiff.lean"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/LIMITATIONS.md"}
+      ]
+    },
+    {
+      "label": "Raw signatures",
+      "from": "Node relation, deployed IV",
+      "to": "Signature claims",
+      "status": "checked",
+      "what": "SignatureClaimsHeld requires LeanXmss.verify or Sphincs.verify to accept every raw signature. The declared claims of each scheme must form a sub-multiset of the raw-signature claims and the children's declared entries. A node may omit claims, but each declared occurrence needs its own holder.",
+      "evidence": "The relation is proved against leanVM's verifiers in Spec/Schemes, which specify ethereum/lean-xmss and ethereum/lean-sphincs. No theorem connects these verifiers with the scheme repositories' Lean verifiers. scheme-vectors runs the Spec verifiers on each crate's known answer and rejected signatures. The specified signature pages describe the other vector check. A claim records the key and message, not the leanXMSS leaf index.",
+      "close": "Compare leanVM's Spec/Schemes verifiers with the scheme repositories' verifiers. scheme-vectors checks known answers only.",
+      "refs": [
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/Security/GuestSoundness.lean", "decl": "LeanVM.Node.SignatureClaimsHeld"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/Spec/Schemes/LeanXmss.lean"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/Spec/Schemes/LeanSphincs.lean"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/Proofs/lean_vm/cli/SchemeVectors.lean"}
+      ]
+    },
+    {
+      "label": "DA claim",
+      "from": "Node relation, deployed IV",
+      "to": "DA claim",
+      "status": "trusted",
+      "what": "With a matrix, DaDigestHeld requires the statement's DA digest to be daClaimDigest of the claim. MatrixWitness.Opens requires 1 to LeanDa.maxRows rows of 2^14 symbols that commit to the root. It also requires each row to be orthogonal to the dual codeword of the hinted challenge z. Without a matrix, the digest is zero or comes from a child.",
+      "evidence": "The guest reads z as a hint. The digest hashes the root with z, and the root verifier derives z from the root with LeanDa.membershipChallenge. The binding therefore fixes z up to a Keccak-256 collision. No statement says that rows passing this membership test are codewords or that the data is available. LIMITATIONS.md places LeanDA's security, encoding and cell openings outside the scope.",
+      "close": "State and prove LeanDA's security, or accept it as an assumption.",
+      "refs": [
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/Security/GuestSoundness.lean", "decl": "LeanVM.Node.DaDigestHeld"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/Security/GuestSoundness.lean", "decl": "LeanVM.Da.MatrixWitness.Opens"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/Spec/Schemes/LeanDa.lean"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/LIMITATIONS.md"}
+      ]
+    },
+    {
+      "label": "Children and batching",
+      "from": "Node relation, deployed IV",
+      "to": "Child bytecode claims",
+      "status": "proved",
+      "what": "ChildrenProven requires verifyDeferred to accept each child's proof under the same IV, with the child's fresh bytecode claim instead of an evaluation. DeferredClaimBatched requires the node's deferred claim to come from batch on the children's fresh and carried claims, or to be the zero point for a leaf. Batch accepts at most 16 children. BatchingSound bounds the event that the deferred claim holds but some child claim is false by (Q + 2^9)/2^187 + (Q + 2^9)²/2^255.",
+      "evidence": "Both conditions are part of NodeRelation, which the decoder step proves. Batch.End proves BatchingSound as batchingSound_holds, through its VCVio form. The bound is in the random-permutation model. The guest runs batch with the real Keccak-f[1600].",
+      "refs": [
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/Security/GuestSoundness.lean", "decl": "LeanVM.Node.ChildrenProven"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/Security/GuestSoundness.lean", "decl": "LeanVM.Node.DeferredClaimBatched"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/Spec/Verifier/Lib.lean", "decl": "LeanVM.Protocol.Verifier.verifyDeferred"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/Spec/Guest/Batching.lean", "decl": "LeanVM.Guest.Batch.batch"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/Proofs/lean_vm/LeanVM/Guest/Batch/End.lean", "decl": "LeanVM.Guest.Batch.batchingSound_holds"}
+      ]
+    },
+    {
+      "label": "Recursion",
+      "from": "Child bytecode claims",
+      "to": "Aggregation tree",
+      "status": "trusted",
+      "what": "A published claim may be backed only by a child entry. Reaching the raw signature that backs it requires knowledge soundness again for the child's proof, and deferred-claim batching at every level down to the leaves.",
+      "evidence": "No theorem composes the levels. The guest theorems cover one node. A node verifies its children with the real Keccak, so LIMITATIONS.md lists 'recursion composes' as its second key assumption. That assumption relies on the random-permutation assumption at every level. Only the root's deferred claim is evaluated natively. The guest batches each child's claim into its parent's claim.",
+      "close": "Prove a knowledge soundness theorem for the tree by induction on depth. An accepted root with a valid deferred claim would then imply that a verifying raw signature at some node backs each published claim.",
+      "refs": [
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/LIMITATIONS.md"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/Security/Corollaries.lean", "decl": "Security.Corollaries"}
+      ]
+    },
+    {
+      "label": "Guest execution completeness",
+      "from": "Honest node witness",
+      "to": "Valid guest execution",
+      "status": "proved",
+      "what": "GuestExecutionComplete assumes NodeRelation under the deployed IV and DeployedLimits. The limits are at most 2^16 child claims, 2048 leanXMSS signatures and 512 leanSPHINCS signatures. Under these assumptions, the executor builds advice from the statement and witness and returns a valid execution on the statement digest. The execution's committed size is at most 2^30.",
+      "evidence": "EndExecFinal proves the theorem as guestExecution_complete_holds, which is the guestExecutionComplete field of Theorems. NodeRelation supplies the remaining limits: at most 16 children, child stack log at most 30 and rate exponent from 1 to 4, and at most LeanDa.maxRows rows. The theorem says nothing beyond these capacities.",
+      "refs": [
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/Security/GuestCompleteness.lean", "decl": "LeanVM.Guest.Completeness.GuestExecutionComplete"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/Security/GuestCompleteness.lean", "decl": "LeanVM.Guest.DeployedLimits"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/Proofs/lean_vm/LeanVM/Guest/EndExecFinal.lean", "decl": "LeanVM.Guest.EndExec.guestExecution_complete_holds"}
+      ]
+    },
+    {
+      "label": "Guest prover completeness",
+      "from": "Honest node witness",
+      "to": "Accepted proof",
+      "status": "proved",
+      "what": "In the random-permutation model, an adversary makes at most Q queries and chooses a statement, witness and rate within scope. The Lean guest prover, guestProve with 2^25 nonces, then makes no proof or makes a rejected proof with probability at most completenessBound Q.",
+      "evidence": "LeanVM.corollaries_of_theorems derives Security.Corollaries.guestProverComplete from guestExecutionComplete and leanVmCompleteness. The statement concerns the Lean prover in Spec/Guest/Prover.lean, not the Rust prover. Soundness does not depend on either prover.",
+      "refs": [
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/Security/Corollaries.lean", "decl": "LeanVM.Guest.Completeness.GuestProverComplete"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/Spec/Guest/Prover.lean"}
+      ]
+    },
+    {
+      "label": "Honest witness construction",
+      "from": "Rust aggregate",
+      "to": "Honest node witness",
+      "status": "gap",
+      "what": "Completeness takes the node's witness as given. No theorem shows that an honest prover can always build the batching hints. No theorem shows that AggregateProof::verify accepts an honest root.",
+      "evidence": "LIMITATIONS.md states both omissions. On the Rust aggregations, guest-diff checks that the Lean honest hint generator reproduces the Rust hints. guest-run runs the guest on them, and leanvm-execute compares the executors. aggregate-diff checks that Aggregate.assemble reproduces the Rust claims, deferred claim and witness streams. In check-all.sh, the Lean prover proves only the leaf case. The node case is proved only in manual lean.yml runs.",
+      "close": "Prove that batch accepts the honest prover's hints, Batch.prove in Spec/Aggregate.lean. Prove that AggregateProof.verify accepts the honest root's output.",
+      "refs": [
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/LIMITATIONS.md"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "crates/aggregation/src/node.rs"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/Proofs/lean_vm/cli/GuestDiff.lean"},
+        {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/check-all.sh"}
+      ]
+    }
+  ],
+  "statements": [
+    {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/Security/GuestSoundness.lean", "decl": "LeanVM.Node.GuestKnowledgeSoundness",
+     "gloss": "Every valid execution of guestProgram on an input decodes within a fixed budget to an IV, a statement and a witness. The statement's digest under the IV equals the input, and the witness satisfies NodeRelation. The IV is not required to be the deployed IV."},
+    {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/Security/GuestSoundness.lean", "decl": "LeanVM.Node.NodeRelation",
+     "gloss": "The node's witness covers its statement. Raw signatures verify, and the declared claims are a sub-multiset of the raw-signature and child claims. The DA digest is opened or inherited. The deferring verifier accepts each child, and the deferred claim batches the children's claims."},
+    {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/Security/GuestSoundness.lean", "decl": "LeanVM.Node.StatementDigestBinds",
+     "gloss": "Equal statement digests imply the same IV and statement, or a Keccak-256 collision among three candidate preimage pairs."},
+    {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/Security/GuestSoundness.lean", "decl": "LeanVM.Guest.Batch.BatchingSound",
+     "gloss": "In the random-permutation model, the batched claim holds for the guest bytecode while some child claim fails with probability at most (Q + 2^9)/2^187 + (Q + 2^9)²/2^255."},
+    {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/Security/GuestCompleteness.lean", "decl": "LeanVM.Guest.Completeness.GuestExecutionComplete",
+     "gloss": "Assume NodeRelation under the deployed IV and the deployed limits. The executor then produces a valid execution on the statement digest with committed size at most 2^30."},
+    {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/Security/Corollaries.lean", "decl": "LeanVM.Node.AggregateSound",
+     "gloss": "An accepted VM proof of guestProgram on a statement's digest under the deployed IV has three possible explanations: the extracted execution decodes to that statement with a NodeRelation witness, there is a Keccak-256 collision, or the knowledge soundness bound applies. The statement covers one node and does not check the root's deferred claim."},
+    {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/Security/Corollaries.lean", "decl": "LeanVM.Guest.Completeness.GuestProverComplete",
+     "gloss": "For an in-scope node chosen after at most Q queries, the Lean guest prover fails to produce an accepted proof with probability at most completenessBound Q."},
+    {"repo": "leanEthereum/leanVM", "commit": "9e2be15fa108cebd2b374f20e7e5955af6cacdbf", "path": "formal/Spec/Guest/Node.lean", "decl": "LeanVM.Guest.guestProgram",
+     "gloss": "The deployed guest has 2^19 instruction slots, read from generated Spec/Data, followed by SET fp[0] = 0 padding. guest-export writes the data from aggregation::unified_guest() before each build."}
+  ]
+}

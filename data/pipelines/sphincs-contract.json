@@ -1,0 +1,156 @@
+{
+  "description": "The proof covers the 11,918-byte Solidity runtime at 27c690a4. It does not cover the 10,490-byte Geas runtime at this site's scheme revision, d06a1ad1. The two contracts use different calling conventions. The proof names no deployed address.",
+  "steps": [
+    {
+      "label": "Compiled runtime",
+      "from": "Solidity source (lean-sphincs 27c690a)",
+      "to": "Runtime CODE (11,918 bytes)",
+      "status": "untrusted",
+      "what": "The theorem concerns the bytes in LeanSphincsFv.CODE, not the Solidity source, so neither the source nor solc is trusted.",
+      "evidence": "Code.lean stores the 11,918-byte runtime as one literal with SHA-256 5f6bd3a6…7877. The literal ends with solc's CBOR metadata (solc 0.8.39, IPFS hash). evm/ in lean-sphincs-fv is byte-identical to evm/ in ethereum/lean-sphincs at 27c690a, where evm/gen.py generates the inline-assembly LeanSphincs.sol. On every push, CI runs forge build with Foundry v1.10.1 and the settings in evm/foundry.toml (optimizer runs 1,000,000, via_ir, evm_version cancun), then runs tools/generate-code.py --check. The check fails if deployedBytecode differs from the bytes in Code.lean. Run 49425247903 at the pin succeeded.",
+      "refs": [
+        {"repo": "tcoratger/lean-sphincs-fv", "commit": "0fd3842d4c412f9cc650ada49f98d6d6982b9620", "path": "evm/src/LeanSphincs.sol"},
+        {"repo": "tcoratger/lean-sphincs-fv", "commit": "0fd3842d4c412f9cc650ada49f98d6d6982b9620", "path": "evm/foundry.toml"},
+        {"repo": "tcoratger/lean-sphincs-fv", "commit": "0fd3842d4c412f9cc650ada49f98d6d6982b9620", "path": "tools/generate-code.py"},
+        {"repo": "tcoratger/lean-sphincs-fv", "commit": "0fd3842d4c412f9cc650ada49f98d6d6982b9620", "path": ".github/workflows/ci.yml"},
+        {"repo": "tcoratger/lean-sphincs-fv", "commit": "0fd3842d4c412f9cc650ada49f98d6d6982b9620", "path": "LeanSphincsFv/Code.lean", "decl": "LeanSphincsFv.CODE"}
+      ]
+    },
+    {
+      "label": "Frame theorem",
+      "from": "Runtime CODE (11,918 bytes)",
+      "to": "LeanSphincsFv.answers",
+      "status": "proved",
+      "what": "From pc 0 of CODE, with an empty stack and empty memory, and for any message, state, substate and return data, EthLib's step relation reaches a stopped frame that satisfies the postcondition.",
+      "evidence": "The theorem is answers : Spec fork (At CODE message 0 [] .empty gas state substate returnData) (fun evm => Answer state (answer message) evm ∧ evm.substate = substate). EthLib's Spec is total correctness over steps that send no message, and the verifier makes no CALL or CREATE. The proof follows the compiler's subroutines: the dispatcher, FORS at 0xa9, the chain at 0x375, the one-time key at 0x19f1, the Merkle paths at 0x238a and 0x24e8, and the body. tools/ generates some of these files from the bytecode, and CI checks that they are current. keccak256_eq proves that EthLib's KECCAK256 and lean-sphincs' Keccak-256 give the same 32 bytes on every input. The source contains no sorry, axiom or native_decide. Checks/Axioms.lean fails the build unless answers and keccak256_eq use only propext, Classical.choice and Quot.sound.",
+      "refs": [
+        {"repo": "tcoratger/lean-sphincs-fv", "commit": "0fd3842d4c412f9cc650ada49f98d6d6982b9620", "path": "LeanSphincsFv/Main.lean", "decl": "LeanSphincsFv.answers"},
+        {"repo": "tcoratger/lean-sphincs-fv", "commit": "0fd3842d4c412f9cc650ada49f98d6d6982b9620", "path": "LeanSphincsFv/Keccak.lean", "decl": "LeanSphincsFv.keccak256_eq"},
+        {"repo": "tcoratger/lean-sphincs-fv", "commit": "0fd3842d4c412f9cc650ada49f98d6d6982b9620", "path": "Checks/Axioms.lean"},
+        {"repo": "ethereum/EthLib", "commit": "9628260d5355f7ab5cee0583c1923646150d0fc1", "path": "EthLib/Execution/Proofs/Evm/Logic/Triple.lean", "decl": "EthLib.Execution.Evm.Logic.Spec"},
+        {"repo": "ethereum/EthLib", "commit": "9628260d5355f7ab5cee0583c1923646150d0fc1", "path": "EthLib/Execution/Proofs/Evm/Logic/Symbolic.lean", "decl": "EthLib.Execution.Evm.Logic.At"}
+      ]
+    },
+    {
+      "label": "EVM semantics",
+      "from": "EthLib EVM semantics",
+      "to": "LeanSphincsFv.answers",
+      "status": "trusted",
+      "what": "The opcode semantics and gas prices are EthLib's Lean transcription of execution-specs at 9628260. The proof is only as faithful as that model.",
+      "evidence": "lean-sphincs-fv pins EthLib at 9628260 in lakefile.lean and adds no EVM definitions of its own. EthLib's SOUNDNESS.md lists 'a definition does not match its source' as risk A1, mitigated by naming and vectors, not by proof. The theorem uses EthLib's single gas counter. From Glamsterdam it says nothing about the state gas meter of EIP-8037. At Hegotá, EthLib does not yet specify the fork and applies its rules as written.",
+      "close": "Run the 11,918-byte runtime on a production client at the target fork, using the test vectors, and compare gas and output with the theorem.",
+      "refs": [
+        {"repo": "tcoratger/lean-sphincs-fv", "commit": "0fd3842d4c412f9cc650ada49f98d6d6982b9620", "path": "lakefile.lean"},
+        {"repo": "ethereum/EthLib", "commit": "9628260d5355f7ab5cee0583c1923646150d0fc1", "path": "SOUNDNESS.md"}
+      ]
+    },
+    {
+      "label": "Call hypotheses",
+      "from": "Calling contract",
+      "to": "LeanSphincsFv.answers",
+      "status": "trusted",
+      "what": "The caller must meet three hypotheses: the fork is Shanghai or later (.shapella ≤ fork), the calldata is shorter than 2^64 bytes, and the frame starts with at least GAS_BOUND = 91,194 gas.",
+      "evidence": "These are the only explicit hypotheses of answers. The caller, call value, calldata, static flag and state are free. GAS_BOUND = DISPATCH_GAS + BODY_GAS counts only the verifier's own opcodes, on the path where all three WOTS+C layers pass. The theorem does not cover the enclosing CALL or STATICCALL (100 warm or 2,600 cold), the 63/64 forwarding rule, intrinsic or calldata gas, or the caller's reading of the success flag and return data. lean-sphincs' 91,330 adds 100 for the warm STATICCALL and 36 for the test contract's opcodes.",
+      "close": "Forward at least 91,194 gas to the frame, require success, and require 32 bytes of return data equal to the word 1.",
+      "refs": [
+        {"repo": "tcoratger/lean-sphincs-fv", "commit": "0fd3842d4c412f9cc650ada49f98d6d6982b9620", "path": "LeanSphincsFv/Main.lean", "decl": "LeanSphincsFv.GAS_BOUND"},
+        {"repo": "tcoratger/lean-sphincs-fv", "commit": "0fd3842d4c412f9cc650ada49f98d6d6982b9620", "path": "README.md"}
+      ]
+    },
+    {
+      "label": "Answer and final state",
+      "from": "LeanSphincsFv.answers",
+      "to": "Call specification (decode, accepts)",
+      "status": "proved",
+      "what": "The stopped frame returns the ABI word 1 or 0 when the calldata decodes and the call carries no value. Otherwise it reverts with empty output. The final state reads as the initial state, and the substate is unchanged.",
+      "evidence": "answer message = none if decode fails or value ≠ 0, and some (if accepts call then 1 else 0) otherwise. EthLib's Answer requires ReadsAs: the same accounts, storage, transient storage and code at every address and code hash. It also requires error = none with the output wordBytes w, or error = revert with empty output. Equality of the substate rules out logs, new access-list entries and refunds. decode (selector 0xf2fd7e98 for verify(bytes32,bytes32,bytes32,bytes32,bytes)) states the compiler's checks. It accepts any sig offset below 2^64 that keeps the length word and the bytes inside the calldata, so non-canonical offsets and trailing calldata decode. accepts returns false unless the 12 low bytes of P and root and the 24 low bytes of m1 are zero. accepts_of_length shows that accepts is false unless the signature has 6,772 bytes.",
+      "refs": [
+        {"repo": "tcoratger/lean-sphincs-fv", "commit": "0fd3842d4c412f9cc650ada49f98d6d6982b9620", "path": "LeanSphincsFv/Main.lean", "decl": "LeanSphincsFv.answer"},
+        {"repo": "tcoratger/lean-sphincs-fv", "commit": "0fd3842d4c412f9cc650ada49f98d6d6982b9620", "path": "LeanSphincsFv/Spec.lean", "decl": "LeanSphincsFv.decode"},
+        {"repo": "tcoratger/lean-sphincs-fv", "commit": "0fd3842d4c412f9cc650ada49f98d6d6982b9620", "path": "LeanSphincsFv/Body/Main.lean", "decl": "LeanSphincsFv.accepts_of_length"},
+        {"repo": "ethereum/EthLib", "commit": "9628260d5355f7ab5cee0583c1923646150d0fc1", "path": "EthLib/Execution/Proofs/Blocks/SystemCall/Contract.lean", "decl": "EthLib.Execution.Blocks.SystemContract.Answer"},
+        {"repo": "ethereum/EthLib", "commit": "9628260d5355f7ab5cee0583c1923646150d0fc1", "path": "EthLib/Execution/Proofs/State/Frame.lean", "decl": "EthLib.Execution.State.TransactionState.ReadsAs"}
+      ]
+    },
+    {
+      "label": "Scheme verifier",
+      "from": "Call specification (decode, accepts)",
+      "to": "Spec.verify over Keccak-f[1600] (lean-sphincs 27c690a)",
+      "status": "proved",
+      "what": "accepts calls lean-sphincs' Spec.verify, without restating the scheme, on the key P[0..20] ‖ root[0..20] and the 40-byte message m0 ‖ m1[0..8].",
+      "evidence": "accepts is defined as the three zero-padding checks && run (Spec.verify ...). run simulates the model's oracles with keccakF. A forward query returns Keccak.keccakF1600. The coin and inverse oracles get placeholder answers that Spec.verify never reads. lean-sphincs-fv imports Scheme.Spec from ethereum/lean-sphincs at 27c690a, its lakefile and manifest pin. The ABI packing of the 40-byte key and message into words belongs to this statement. Callers must encode accordingly.",
+      "refs": [
+        {"repo": "tcoratger/lean-sphincs-fv", "commit": "0fd3842d4c412f9cc650ada49f98d6d6982b9620", "path": "LeanSphincsFv/Spec.lean", "decl": "LeanSphincsFv.accepts"},
+        {"repo": "tcoratger/lean-sphincs-fv", "commit": "0fd3842d4c412f9cc650ada49f98d6d6982b9620", "path": "LeanSphincsFv/Spec.lean", "decl": "LeanSphincsFv.keccakF"},
+        {"repo": "ethereum/lean-sphincs", "commit": "27c690a43fef4df2077002ab50bbbd0fd5c79f49", "path": "formal/Scheme/Spec.lean", "decl": "leanSphincs.Spec.verify"}
+      ]
+    },
+    {
+      "label": "Same specification at the site pin",
+      "from": "Spec.verify over Keccak-f[1600] (lean-sphincs 27c690a)",
+      "to": "Spec.verify at the site pin (lean-sphincs d06a1ad)",
+      "status": "checked",
+      "what": "The verifier specification the proof imports is the one this site cites.",
+      "evidence": "27c690a is an ancestor of d06a1ad. git diff 27c690a d06a1ad -- formal/Scheme is empty, so Spec.verify and Keccak.keccakF1600 are unchanged. The proof was not rebuilt against d06a1ad. Between the two pins, Model/RandomPermutationModel.lean dropped QueryCostAtMost, a definition outside the Scheme files.",
+      "close": "Bump the leansphincs pin of lean-sphincs-fv to d06a1ad and rebuild.",
+      "refs": [
+        {"repo": "ethereum/lean-sphincs", "commit": "d06a1ad1e1173ff2a8fcdcfd7233e633ab85423f", "path": "formal/Scheme/Spec.lean", "decl": "leanSphincs.Spec.verify"},
+        {"repo": "tcoratger/lean-sphincs-fv", "commit": "0fd3842d4c412f9cc650ada49f98d6d6982b9620", "path": "lake-manifest.json"}
+      ]
+    },
+    {
+      "label": "Security in the model",
+      "from": "Spec.verify at the site pin (lean-sphincs d06a1ad)",
+      "to": "SUF-CMA theorems (random permutation model)",
+      "status": "trusted",
+      "what": "The unforgeability theorems concern Spec.scheme with π a uniform random permutation. The contract runs Spec.verify with π = Keccak-f[1600].",
+      "evidence": "unforgeabilityStandardUsers and unforgeabilityAutomatedUsers bound a single-user forgery by q · 2^-159, where q counts calls of π and π⁻¹. They also cap the signing requests for the forged key: 130,687 for the standard profile and 33,981,680 for the automated profile. Moving from the random permutation to Keccak-f[1600] is the model's assumption, not a theorem. The cap on signing requests binds the signer, not the contract.",
+      "refs": [
+        {"repo": "ethereum/lean-sphincs", "commit": "d06a1ad1e1173ff2a8fcdcfd7233e633ab85423f", "path": "formal/Statements/Security.lean", "decl": "leanSphincs.unforgeabilityStandardUsers"},
+        {"repo": "ethereum/lean-sphincs", "commit": "d06a1ad1e1173ff2a8fcdcfd7233e633ab85423f", "path": "formal/Statements/Security.lean", "decl": "leanSphincs.unforgeabilityAutomatedUsers"}
+      ]
+    },
+    {
+      "label": "Deployment",
+      "from": "Runtime CODE (11,918 bytes)",
+      "to": "Deployed contract",
+      "status": "trusted",
+      "what": "No address is identified, and the creation code is not proved. The theorem covers an address only when its code is exactly CODE.",
+      "evidence": "Neither README of lean-sphincs-fv nor that of lean-sphincs at 27c690a names a deployment. The theorem's frame takes CODE as given. It does not cover the constructor, CREATE or CREATE2, or the code an address holds. Keccak-256 of CODE is 0x5fa3df472a4ef0f93e961f7171c66cd6d125d10c54b6ab915d5fff524642cb40. This guide computed it from the literal in Code.lean, and its Keccak implementation reproduces lean-sphincs' RUNTIME_CODEHASH for the Geas hex.",
+      "close": "Before relying on an address, check that EXTCODEHASH equals 0x5fa3df472a4ef0f93e961f7171c66cd6d125d10c54b6ab915d5fff524642cb40 and EXTCODESIZE equals 11,918 on the target chain.",
+      "refs": [
+        {"repo": "tcoratger/lean-sphincs-fv", "commit": "0fd3842d4c412f9cc650ada49f98d6d6982b9620", "path": "LeanSphincsFv/Code.lean", "decl": "LeanSphincsFv.CODE"},
+        {"repo": "tcoratger/lean-sphincs-fv", "commit": "0fd3842d4c412f9cc650ada49f98d6d6982b9620", "path": "README.md"}
+      ]
+    },
+    {
+      "label": "Geas verifier not covered",
+      "from": "Geas verifier (lean-sphincs d06a1ad)",
+      "to": "LeanSphincsFv.answers",
+      "status": "gap",
+      "what": "At this site's lean-sphincs pin, the EVM verifier is no longer the proved Solidity runtime. Commit 99e1585 (#120) replaced it with Geas assembly, and no theorem covers that code.",
+      "evidence": "At d06a1ad, evm/asm/main.eas assembles with geas v0.3.3 into evm/bytecode/leansphincs.hex: 10,490 bytes with RUNTIME_CODEHASH 0x67fd38eb513a4ceca9d5467a2efebe51834b4bbb4feb7abecb17a418be32f170. Its ABI is verify(bytes,bytes,bytes), selector 0xde8f50a1. It requires canonical offsets (0x60, 0xc0, 0x120) and zero ABI padding, and returns false for wrong lengths. evm/src/LeanSphincs.sol is now a codehash-check library, not the verifier. lean-sphincs-fv has no commit after 0fd3842, which proves the 11,918-byte solc runtime with selector 0xf2fd7e98 at 27c690a. Foundry tests check the Geas runtime against vectors, and no proof covers it.",
+      "close": "Prove the Geas runtime of d06a1ad against Spec.verify (or later), or deploy the proved 11,918-byte runtime instead.",
+      "refs": [
+        {"repo": "ethereum/lean-sphincs", "commit": "d06a1ad1e1173ff2a8fcdcfd7233e633ab85423f", "path": "evm/asm/main.eas"},
+        {"repo": "ethereum/lean-sphincs", "commit": "d06a1ad1e1173ff2a8fcdcfd7233e633ab85423f", "path": "evm/bytecode/leansphincs.hex"},
+        {"repo": "ethereum/lean-sphincs", "commit": "d06a1ad1e1173ff2a8fcdcfd7233e633ab85423f", "path": "evm/src/LeanSphincs.sol"},
+        {"repo": "ethereum/lean-sphincs", "commit": "d06a1ad1e1173ff2a8fcdcfd7233e633ab85423f", "path": "evm/README.md"}
+      ]
+    }
+  ],
+  "statements": [
+    {"repo": "tcoratger/lean-sphincs-fv", "commit": "0fd3842d4c412f9cc650ada49f98d6d6982b9620", "path": "LeanSphincsFv/Main.lean", "decl": "LeanSphincsFv.answers",
+     "gloss": "From Shanghai on, with calldata below 2^64 bytes and at least 91,194 gas, the frame starting at byte zero of CODE stops. It returns the word 1 or 0 as accepts decides for calldata that decodes with no value, and otherwise reverts with empty output. The final state reads as the initial state, and the substate is unchanged. This holds over EthLib's single gas counter."},
+    {"repo": "tcoratger/lean-sphincs-fv", "commit": "0fd3842d4c412f9cc650ada49f98d6d6982b9620", "path": "LeanSphincsFv/Spec.lean", "decl": "LeanSphincsFv.decode",
+     "gloss": "Calldata decodes when it has the selector 0xf2fd7e98, a five-word head, and a sig offset and length below 2^64 that stay inside the calldata. Non-canonical offsets and trailing bytes are allowed."},
+    {"repo": "tcoratger/lean-sphincs-fv", "commit": "0fd3842d4c412f9cc650ada49f98d6d6982b9620", "path": "LeanSphincsFv/Spec.lean", "decl": "LeanSphincsFv.accepts",
+     "gloss": "The zero-padding checks on P, root and m1, then lean-sphincs' Spec.verify on P[0..20] ‖ root[0..20] and m0 ‖ m1[0..8], with Keccak-f[1600] as the permutation."},
+    {"repo": "tcoratger/lean-sphincs-fv", "commit": "0fd3842d4c412f9cc650ada49f98d6d6982b9620", "path": "LeanSphincsFv/Keccak.lean", "decl": "LeanSphincsFv.keccak256_eq",
+     "gloss": "EthLib's Keccak-256, which the KECCAK256 opcode uses, and lean-sphincs' Keccak-256 give the same 32 bytes on every input."},
+    {"repo": "ethereum/EthLib", "commit": "9628260d5355f7ab5cee0583c1923646150d0fc1", "path": "EthLib/Execution/Proofs/Blocks/SystemCall/Contract.lean", "decl": "EthLib.Execution.Blocks.SystemContract.Answer",
+     "gloss": "The postcondition: the state reads as the initial state, and the frame either returns the 32 bytes of a word without error or reverts with empty output."},
+    {"repo": "ethereum/lean-sphincs", "commit": "d06a1ad1e1173ff2a8fcdcfd7233e633ab85423f", "path": "formal/Scheme/Spec.lean", "decl": "leanSphincs.Spec.verify",
+     "gloss": "The Lean verifier that accepts specifies. It is unchanged between 27c690a, the pin of lean-sphincs-fv, and d06a1ad, the pin of this site."}
+  ]
+}

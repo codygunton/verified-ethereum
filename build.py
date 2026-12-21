@@ -4,8 +4,8 @@
 python3 doc/site/formal/build.py [--data DIR] [--out FILE]
 
 Every cited path and declaration is read through `gh api` at the commit that the data pins. A path
-or declaration that is missing there fails the build, so the site cannot drift from the code it
-cites. Fetched files are cached in .cache/. `npm run build` runs this script, then Vite.
+or declaration that is missing there fails the build. This checks references, not the claims
+the site makes about them. Fetched files are cached in .cache/. `npm run build` runs this script, then Vite.
 """
 
 import argparse
@@ -26,7 +26,7 @@ import catalog
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.path.join(HERE, ".cache")
-LEANVM = "leanEthereum/leanVM"
+LEANVM = catalog.VM
 TEMPLATE = re.compile(r"\{(\w+)\}")
 VAR_TABLES = ("vars", "archVars", "pairVars")
 SCOPE_KEYS = ("scheme", "arch", "os")
@@ -75,8 +75,8 @@ def scope_matches(scope, view):
 def source_entries(doc):
     """Yields (entry, scope) for every statement and ref that cites a source."""
     for st in doc["statements"]:
-        if st.get("status") == "pending":
-            continue
+        if st.get("status") == "pending" and st["commit"] != doc["stub"]["head"]:
+            sys.exit(f"error: {st['decl']} does not match the pinned proposal")
         scope = st.get("scope", {})
         yield {**st, "_stmt": st.get("text", True) is not False}, scope
         if "provedBy" in st:
@@ -158,7 +158,7 @@ def decl_regex(decl):
     short = re.escape(decl.split(".")[-1])
     return re.compile(r"^(?:@\[[^\]]*\]\s*)?(?:(?:public|private|protected|noncomputable)\s+)*"
                       r"(?:theorem|lemma|def|abbrev|structure|class|inductive|instance)\s+"
-                      rf"(?:[\w.']+\.)?{short}(?![\w'])")
+                      rf"(?:[\w.']+\.)?{short}(?![\w'.])")
 
 
 def span(lines, d):
@@ -187,7 +187,8 @@ def span(lines, d):
     return s, e
 
 
-def fetch_jobs(run, needed):
+def fetch_jobs(release, needed):
+    run = release["run"]
     jobs = {}
     page = 1
     while True:
@@ -197,13 +198,18 @@ def fetch_jobs(run, needed):
                 break
             time.sleep(5)
         else:
-            print("warn: jobs API failed; linking the run", file=sys.stderr)
-            return {n: f"https://github.com/{LEANVM}/actions/runs/{run}" for n in needed}, False
-        got = json.loads(text)["jobs"]
-        if not got:
-            return {n: u for n, u in jobs.items() if n in needed}, True
-        for j in got:
-            jobs.setdefault(j["name"], j["html_url"])
+            sys.exit(f"error: could not verify release jobs in run {run}, page {page}")
+        response = json.loads(text)
+        for job in response["jobs"]:
+            if job["name"] not in needed:
+                continue
+            if job["head_sha"] != release["commit"] or job["head_branch"] != release["tag"]:
+                sys.exit(f"error: job {job['name']} in run {run} does not match the release")
+            if job["conclusion"] != "success":
+                sys.exit(f"error: job {job['name']} in run {run}: {job['conclusion']}")
+            jobs[job["name"]] = job["html_url"]
+        if page * 30 >= response["total_count"]:
+            return jobs
         page += 1
 
 
@@ -280,10 +286,19 @@ def register_pages(specs, pages, release, sources):
         for section in spec["sections"]:
             add(dict(repo=repo, commit=rev, path=section["formal"], decl=section["decl"]), True)
             add(dict(repo=repo, commit=rev, path=section["path"]))
-        for page in pages[name].values():
+        for role, page in pages[name].items():
             for entry in page["statements"]:
                 add(entry, True)
-            for item in page.get("steps", []):
+                if "provedBy" in entry:
+                    add(entry["provedBy"])
+            if role == "protocol":
+                continue
+            graph = "from" in page["steps"][0]
+            for item in page["steps"]:
+                if not item["refs"] or not item["what"] or not item["evidence"]:
+                    sys.exit(f"error: missing evidence for {name}/{role}: {item['label']}")
+                if ("from" in item) != graph or ("to" in item) != graph:
+                    sys.exit(f"error: incomplete graph for {name}/{role}: {item['label']}")
                 for ref in item["refs"]:
                     add(ref)
     for repo, rev in pins.items():
@@ -325,9 +340,10 @@ def main():
     release = releases[f"releases/{site['release']}.json"]
     specs = load("schemes.json")
     specs["vm"] = catalog.vm_spec(release["commit"])
-    pages = catalog.endpoints(specs, release)
+    pages = catalog.endpoints(specs, load)
     register_pages(specs, pages, release, sources)
     production = load("production.json")
+    dependency = production["dependency"]
     for ref in production["refs"]:
         expected = production["dependency"] if ref["repo"] == LEANVM else production["consumer"]
         if ref["commit"] != expected["commit"]:
@@ -373,14 +389,19 @@ def main():
             continue
         lines = texts[(repo, commit, path)].split("\n")
         rx = decl_regex(decl)
-        d = next((i for i, line in enumerate(lines, 1) if rx.match(line)), None)
-        if d is None:
-            errors.append(f"error: {s['file']}: declaration {decl} not found in {path} at {commit[:8]}")
+        hits = [i for i, line in enumerate(lines, 1) if rx.match(line)]
+        if len(hits) != 1:
+            errors.append(f"error: {s['file']}: expected one {decl} in {path} at {commit[:8]}, found {hits}")
             continue
+        d = hits[0]
         refs[k] = {"url": f"{base}#L{d}", "line": d}
         if s["stmt"]:
             a, b = span(lines, d)
-            statements[k] = {"url": f"{base}#L{a}-L{b}", "start": a, "lines": lines[a - 1:b]}
+            kind = re.search(r"\b(theorem|lemma|def|abbrev|structure|class|inductive|instance)\b", lines[d - 1])[1]
+            if kind in ("theorem", "lemma"):
+                # Stop at the start of a tactic proof, not at its first blank line.
+                b = next((i for i in range(d, b + 1) if lines[i - 1].rstrip().endswith(":= by")), b)
+            statements[k] = {"url": f"{base}#L{a}-L{b}", "start": a, "lines": lines[a - 1:b], "kind": kind}
 
     mappings = load("lines.json")
     for spec in specs.values():
@@ -409,10 +430,17 @@ def main():
 
     for r in production["refs"]:
         repo, rev, path = r["repo"], r["commit"], r["path"]
-        lines = (texts[repo, rev, path] or "").splitlines()
+        text = texts[repo, rev, path] or ""
+        if path.endswith("packages.lock.json"):
+            targets = json.loads(text)["dependencies"].values()
+            versions = {t[dependency["package"]]["resolved"] for t in targets if dependency["package"] in t}
+            if versions != {dependency["version"]}:
+                sys.exit(f"error: unexpected {dependency['package']} versions in {path}: {versions}")
+        lines = text.splitlines()
         line = next((i for i, text in enumerate(lines, 1) if r["match"] in text), None)
         if not line:
             sys.exit(f"error: missing production evidence in {repo}@{rev}:{path}")
+        r["line"] = line
         r["url"] = f"https://github.com/{repo}/blob/{rev}/{path}#L{line}"
 
     jobs = {}
@@ -421,10 +449,10 @@ def main():
         for x in rel["channels"] + rel["artifacts"]:
             needed.update(x["jobs"])
             needed.update(x.get("checkedIn", []))
-        found, validate = fetch_jobs(rel["run"], needed)
-        if validate:
-            errors += [f"error: {fname}: job not found in run {rel['run']}: {n}" for n in sorted(needed - found.keys())]
-        jobs.update(found)
+        found = fetch_jobs(rel, needed)
+        errors += [f"error: {fname}: job not found in run {rel['run']}: {n}" for n in sorted(needed - found.keys())]
+        if rel is release:
+            jobs.update(found)
 
     if errors:
         for e in errors:

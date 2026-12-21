@@ -5,19 +5,19 @@
     "sections": [
       {"title": "Message digest", "path": "evm/sphincs.py", "match": "def digest(R, P, root, m):",
        "formal": "formal/Scheme/Spec.lean", "decl": "leanSphincs.Spec.digest",
-       "summary": "FIPS 205's H_msg over Keccak-256: one hash of the randomizer, the public key, the context frame and the message gives the 30-bit hypertree leaf and the 17 FORS indices. The Python reads the same 22 + 4 + 1 bytes as the Lean definition."},
+       "summary": "Keccak-256 plays the role of H_msg in FIPS 205. It hashes the randomizer, public key, context frame and message. The first 22 bytes supply 17 FORS indices. The low 25 bits of bytes 22 to 25 and the low five bits of byte 26 form the 30-bit hypertree index."},
       {"title": "WOTS+C signing", "path": "evm/sphincs.py", "match": "def wots_sign(P, S, layer, tree, leaf, M):",
        "formal": "formal/Scheme/Spec.lean", "decl": "leanSphincs.Spec.wotsSign",
        "summary": "A one-time signature searches for the least 4-byte counter whose 40 digits sum to 375, then opens each chain at its digit. In Lean the search is wotsCounter, capped at ATTEMPTS; both return nothing when the search runs out."},
       {"title": "FORS signing", "path": "evm/sphincs.py", "match": "def fors_sign(P, S, tree, leaf, indices):",
        "formal": "formal/Scheme/Spec.lean", "decl": "leanSphincs.Spec.forsSign",
-       "summary": "Each of the 17 FORS trees reveals the secret at its digest index with its authentication path, and the roots hash into the FORS key that the bottom layer signs. The Python loop builds the same key and signature as the Lean fold."},
+       "summary": "Each of the 17 FORS trees reveals the secret at its digest index with its authentication path, and the roots hash into the FORS key that the bottom layer signs. The Python loop corresponds to a fold in Lean. The scheme tests run the Lean verifier on Python signatures. They do not compare both FORS signers."},
       {"title": "Key generation with pruning", "path": "evm/sphincs.py", "match": "def keygen(S, b):",
        "formal": "formal/Scheme/Spec.lean", "decl": "leanSphincs.Spec.keygen",
-       "summary": "One SHAKE256 call over the seed, with the profile b in it, gives P and the randomizer's secret. The signer keeps the first 2^b leaves of the top tree, and surrogates stand in for the rest. The Python also rejects a seed that is not 32 bytes or a b other than 10 or 20; the Lean definition takes any b, and Spec.scheme fixes it by profile."},
+       "summary": "One SHAKE256 call over the seed, with the profile b in it, gives P and the randomizer's secret. The signer keeps the first 2^b leaves of the top tree. Above height b, 20 − b surrogate nodes replace missing siblings. Python requires a 32-byte seed and b of 10 or 20. Lean keygen takes any byte list and natural number. Spec.scheme selects a 32-byte seed and sets b by profile."},
       {"title": "Verification", "path": "evm/sphincs.py", "match": "def verify(pk, m, sig):",
        "formal": "formal/Scheme/Spec.lean", "decl": "leanSphincs.Spec.verify",
-       "summary": "The verifier checks the three lengths, recomputes the digest, recovers the FORS key, climbs the three layers (verifyLayer in Lean) and compares the result with the root. The security theorem concerns the Lean verifier."}
+       "summary": "The verifier checks the three lengths and recovers the digest and FORS key. On each layer, verifyLayer rejects a digit sum other than 375, then recovers the one-time key and climbs the tree. The verifier compares the result with the root. The security theorems concern the Lean scheme in the random-permutation model."}
     ]
   },
   "xmss": {
@@ -30,10 +30,10 @@
        "summary": "P and the randomizer's secret come from one SHAKE256 call that binds the first and last leaf index. Over every leaf index (0 to 2^32 - 1) this is the derivation in Lean's keygen, which then hashes all 2^32 one-time keys into the root. The Python keygen_range builds a pruned key over a smaller range; that is outside the specification."},
       {"title": "WOTS+C digits", "path": "evm/xmss.py", "match": "def digits(P, root, e, m, R):",
        "formal": "formal/Scheme/Spec.lean", "decl": "leanXMSS.Spec.digits",
-       "summary": "The message digest gives the 80 two-bit digits. It hashes the randomizer, the public key, the context frame, the message and the leaf index, so the digits depend on the leaf. Python and Lean read the digits in the same order, most significant first in each byte."},
+       "summary": "Keccak-256 hashes the randomizer, public key, context frame, message and four-byte leaf index. Python and Lean split the first 20 bytes into 80 two-bit digits, most significant first in each byte."},
       {"title": "Signing at a leaf", "path": "evm/xmss.py", "match": "def sign(sk, e, m):",
        "formal": "formal/Scheme/Spec.lean", "decl": "leanXMSS.Spec.sign",
-       "summary": "The signer searches for the least randomizer, starting from R0, whose digits sum to 160 (randomizer in Lean), opens the chains and appends the 32-node path. The output is the 4-byte leaf index, then R, the chain values and the path. Lean rebuilds the path below level CACHED; the Python reads it from its pruned key."},
+       "summary": "The signer tries R0 + c modulo 2^160, starting at c = 0. It takes the first value whose digits sum to 160 and stops after at most 2^32 tries. The signature contains the four-byte leaf index, R, chain values and a 32-node path. Lean rebuilds the path below level 10. Python uses stored levels and substitutes surrogates outside the selected range."},
       {"title": "One-time public key from a signature", "path": "evm/xmss.py", "match": "def wots_pk_from_sig(P, root, e, m, R, values):",
        "formal": "formal/Scheme/Spec.lean", "decl": "leanXMSS.Spec.wotsPkFromSig",
        "summary": "The verifier rejects digits whose sum is not 160. Otherwise it finishes every chain from its digit up to position W - 1 and hashes the chain ends into the leaf."},
