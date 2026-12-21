@@ -308,6 +308,44 @@ def register_pages(specs, pages, release, sources):
         sys.exit("error: review the assembly pipeline for this release")
 
 
+def client_sources(clients):
+    """Check each revision separately. Never use a development result for a release."""
+    files = {}
+    for name, client in clients.items():
+        snapshots = client["snapshots"]
+        if client["layer"] not in ("Consensus", "Execution") or not any(s["kind"] == "Release" for s in snapshots):
+            sys.exit(f"error: missing client layer or release for {name}")
+        if len({s["commit"] for s in snapshots}) != len(snapshots):
+            sys.exit(f"error: duplicate client revision for {name}")
+        for snapshot in snapshots:
+            commit = snapshot["commit"]
+            if not re.fullmatch(r"[0-9a-f]{40}", commit) or snapshot["kind"] not in ("Release", "Development"):
+                sys.exit(f"error: invalid revision for {name}: {commit}")
+            if snapshot["kind"] == "Release":
+                repo, tag = client["repo"], snapshot["label"]
+                if snapshot["url"] != f"https://github.com/{repo}/releases/tag/{tag}":
+                    sys.exit(f"error: inconsistent release link for {name}: {tag}")
+            rows = snapshot["rows"]
+            if not rows or len({row["component"] for row in rows}) != len(rows):
+                sys.exit(f"error: missing or duplicate components for {name}@{commit}")
+            for row in rows:
+                if row["integrated"] != "Yes" and row["verified"] == "Yes":
+                    sys.exit(f"error: verified without integration for {name}@{commit}")
+                for field, link in (("integrated", "source"), ("verified", "check")):
+                    url = row[link]
+                    if row[field] not in ("Yes", "No", "Unknown"):
+                        sys.exit(f"error: invalid {field} status for {name}@{commit}")
+                    match = re.fullmatch(r"https://github.com/([^/]+/[^/]+)/blob/([0-9a-f]{40})/([^#]+)(?:#L(\d+)(?:-L(\d+))?)?", url)
+                    if not match:
+                        sys.exit(f"error: expected pinned evidence for {name}: {url}")
+                    repo, rev, path, start, end = match.groups()
+                    if repo == snapshot.get("repo", client["repo"]) and rev != commit:
+                        sys.exit(f"error: evidence for a different {name} revision: {url}")
+                    key = repo, rev, path
+                    files[key] = max(files.get(key, 1), int(end or start or 1))
+    return files
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", default=os.path.join(HERE, "data"))
@@ -343,6 +381,10 @@ def main():
     pages = catalog.endpoints(specs, load)
     register_pages(specs, pages, release, sources)
     production = load("production.json")
+    clients = {path.stem: load(f"clients/{path.name}") for path in sorted(Path(args.data, "clients").glob("*.json"))}
+    evidence = client_sources(clients)
+    if not any(s["commit"] == production["consumer"]["commit"] for s in clients["nethermind"]["snapshots"]):
+        sys.exit("error: no Nethermind snapshot for the package evidence")
     dependency = production["dependency"]
     for ref in production["refs"]:
         expected = production["dependency"] if ref["repo"] == LEANVM else production["consumer"]
@@ -361,13 +403,24 @@ def main():
     for spec in specs.values():
         need_text.update((spec["repo"], spec["commit"], s["path"]) for s in spec["sections"])
     need_text.update((r["repo"], r["commit"], r["path"]) for r in production["refs"])
+    need_text.update(evidence)
     with concurrent.futures.ThreadPoolExecutor(8) as pool:
+        tags = {(client["repo"], s["label"], s["commit"]):
+                pool.submit(gh, f"repos/{client['repo']}/commits/{s['label']}", "--jq", ".sha")
+                for client in clients.values() for s in client["snapshots"] if s["kind"] == "Release"}
         for c in {s["commit"] for s in sources.values() if s["repo"] == LEANVM}:
             trees[c] = pool.submit(tree, c)
         for t in need_text:
             texts[t] = pool.submit(file_text, *t)
         trees = {c: f.result() for c, f in trees.items()}
         texts = {t: f.result() for t, f in texts.items()}
+
+    for (repo, tag, commit), result in tags.items():
+        if (result.result() or "").strip() != commit:
+            errors.append(f"error: cannot confirm {repo} tag {tag} at {commit}")
+    for key, last in evidence.items():
+        if not texts[key] or len(texts[key].splitlines()) < last:
+            errors.append(f"error: missing client evidence at {key} line {last}")
 
     statements, refs = {}, {}
     for k, s in sources.items():
@@ -460,9 +513,10 @@ def main():
         sys.exit(1)
     with open(args.out, "w", encoding="utf-8") as f:
         json.dump({"statements": statements, "refs": refs, "jobs": jobs, "specs": specs,
-                   "pages": pages, "release": release, "production": production,
+                   "pages": pages, "release": release, "production": production, "clients": clients,
                    "update": website_update(args.out)}, f, indent=1, ensure_ascii=False)
-    print(f"ok: {len(statements)} statements, {len(refs)} refs, {len(jobs)} jobs -> {args.out}")
+    print(f"ok: {len(statements)} statements, {len(refs)} refs, {len(jobs)} jobs, "
+          f"{len(tags)} client releases, {len(evidence)} client sources -> {args.out}")
 
 
 if __name__ == "__main__":

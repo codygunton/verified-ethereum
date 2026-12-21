@@ -51,7 +51,7 @@ export function configure() {
     heading.after(revision, link);
   }
   if (!params.has('scheme')) return;
-  if (window.top === window) {
+  if (window.top === window && site.drafts.includes(`${params.get('scheme')}/${params.get('role')}`)) {
     const draft = document.createElement('strong');
     draft.textContent = 'Draft';
     draft.className = 'draft';
@@ -95,7 +95,7 @@ export function configure() {
     if (e.close) detail('What remains', e.close);
     for (const ref of e.refs || []) {
       const s = source(doc, ref, vars);
-      const a = append(card, 'a', `${s.decl || s.path} · ${s.commit.slice(0, 8)} ↗`);
+      const a = append(card, 'a', `${s.decl || s.path} · ${s.commit.slice(0, 8)}`);
       a.title = `${s.repo}/${s.path}`;
       a.href = gen.refs[s.key].url;
       a.target = '_blank';

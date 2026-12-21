@@ -1,0 +1,43 @@
+{
+  "name": "Erigon",
+  "layer": "Execution",
+  "repo": "erigontech/erigon",
+  "snapshots": [
+    {
+      "label": "v3.8.3",
+      "kind": "Release",
+      "commit": "0c8ba465bd6377e548dc7ab573adb43c1d6f0cd0",
+      "url": "https://github.com/erigontech/erigon/releases/tag/v3.8.3",
+      "note": "Latest stable release (2026-12-02), cut from a release line that diverged from main. The tree has no common/crypto/leansphincs and no EIP-8141 frame-proof code, and go.mod has no leanVM, XMSS or leanSPHINCS module.",
+      "rows": [
+        {"component": "leanSPHINCS Verifier", "integrated": "No", "verified": "No", "source": "https://github.com/erigontech/erigon/blob/0c8ba465bd6377e548dc7ab573adb43c1d6f0cd0/go.mod#L9-L300", "check": "https://github.com/erigontech/erigon/blob/0c8ba465bd6377e548dc7ab573adb43c1d6f0cd0/go.mod#L9-L300", "detail": "No leanSPHINCS dependency or verifier source in the release tree."},
+        {"component": "leanXMSS Verifier", "integrated": "No", "verified": "No", "source": "https://github.com/erigontech/erigon/blob/0c8ba465bd6377e548dc7ab573adb43c1d6f0cd0/go.mod#L9-L300", "check": "https://github.com/erigontech/erigon/blob/0c8ba465bd6377e548dc7ab573adb43c1d6f0cd0/go.mod#L9-L300", "detail": "No leanXMSS dependency in the release's modules."},
+        {"component": "leanVM Verifier", "integrated": "No", "verified": "No", "source": "https://github.com/erigontech/erigon/blob/0c8ba465bd6377e548dc7ab573adb43c1d6f0cd0/go.mod#L9-L300", "check": "https://github.com/erigontech/erigon/blob/0c8ba465bd6377e548dc7ab573adb43c1d6f0cd0/go.mod#L9-L300", "detail": "No leanVM dependency in the release's modules."}
+      ]
+    },
+    {
+      "label": "main",
+      "kind": "Development",
+      "commit": "8e957c5ed8155d87bd3aa7742c91350f9dc8b6f3",
+      "url": "https://github.com/erigontech/erigon/tree/8e957c5ed8155d87bd3aa7742c91350f9dc8b6f3",
+      "note": "main head on 2026-12-21. The EIP-8141 LEANSPHINCS_VERIFIER (0x81a3) calls Erigon's own Go verifier in common/crypto/leansphincs, which follows ethereum/lean-sphincs@e03316d and is tested on that repository's vectors. go.mod links no leanVM module. Only the execution layer was inspected. Caplin's open #27651 (XMSS through leanvm.org/go) is consensus-layer work and is not counted here.",
+      "rows": [
+        {"component": "leanSPHINCS Verifier", "integrated": "No", "verified": "No", "source": "https://github.com/erigontech/erigon/blob/8e957c5ed8155d87bd3aa7742c91350f9dc8b6f3/execution/types/frame_proof.go#L165-L176", "check": "https://github.com/erigontech/erigon/blob/8e957c5ed8155d87bd3aa7742c91350f9dc8b6f3/common/crypto/leansphincs/verify.go#L79", "detail": "Calls leansphincs.Verify, a native Go reimplementation of the scheme, not leanVM's proved assembly."},
+        {"component": "leanXMSS Verifier", "integrated": "No", "verified": "No", "source": "https://github.com/erigontech/erigon/blob/8e957c5ed8155d87bd3aa7742c91350f9dc8b6f3/go.mod#L9-L300", "check": "https://github.com/erigontech/erigon/blob/8e957c5ed8155d87bd3aa7742c91350f9dc8b6f3/go.mod#L9-L300", "detail": "No leanXMSS dependency or call in the execution code."},
+        {"component": "leanVM Verifier", "integrated": "No", "verified": "No", "source": "https://github.com/erigontech/erigon/blob/8e957c5ed8155d87bd3aa7742c91350f9dc8b6f3/go.mod#L9-L300", "check": "https://github.com/erigontech/erigon/blob/8e957c5ed8155d87bd3aa7742c91350f9dc8b6f3/go.mod#L9-L300", "detail": "No leanVM module in go.mod and no aggregate-proof verification in the execution code."}
+      ]
+    },
+    {
+      "label": "hegota-devnet-0",
+      "kind": "Development",
+      "commit": "a1099094a86aa97a915292a82b53e3e26fa72487",
+      "url": "https://github.com/erigontech/erigon/tree/a1099094a86aa97a915292a82b53e3e26fa72487",
+      "note": "Devnet branch head on 2026-12-18. It carries the same Go leanSPHINCS verifier as main. #27764, which targeted this branch with a revised leanSPHINCS verifier, was closed without merging.",
+      "rows": [
+        {"component": "leanSPHINCS Verifier", "integrated": "No", "verified": "No", "source": "https://github.com/erigontech/erigon/blob/a1099094a86aa97a915292a82b53e3e26fa72487/execution/types/frame_proof.go#L176", "check": "https://github.com/erigontech/erigon/blob/a1099094a86aa97a915292a82b53e3e26fa72487/common/crypto/leansphincs/verify.go#L79", "detail": "Calls Erigon's own Go leansphincs.Verify, not leanVM's proved assembly."},
+        {"component": "leanXMSS Verifier", "integrated": "No", "verified": "No", "source": "https://github.com/erigontech/erigon/blob/a1099094a86aa97a915292a82b53e3e26fa72487/execution/types/frame_proof.go#L176", "check": "https://github.com/erigontech/erigon/blob/a1099094a86aa97a915292a82b53e3e26fa72487/common/crypto/leansphincs/verify.go#L79", "detail": "The frame-proof path verifies leanSPHINCS only, with no XMSS call."},
+        {"component": "leanVM Verifier", "integrated": "No", "verified": "No", "source": "https://github.com/erigontech/erigon/blob/a1099094a86aa97a915292a82b53e3e26fa72487/execution/types/frame_proof.go#L176", "check": "https://github.com/erigontech/erigon/blob/a1099094a86aa97a915292a82b53e3e26fa72487/common/crypto/leansphincs/verify.go#L79", "detail": "No leanVM call on the frame-proof path."}
+      ]
+    }
+  ]
+}

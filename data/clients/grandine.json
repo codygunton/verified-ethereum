@@ -1,0 +1,33 @@
+{
+  "name": "Grandine",
+  "layer": "Consensus",
+  "repo": "grandinetech/grandine",
+  "snapshots": [
+    {
+      "kind": "Release",
+      "label": "2.0.6",
+      "commit": "70a5c7ea6fbf07c22ecea09b7cdd71c3af93cbb0",
+      "url": "https://github.com/grandinetech/grandine/releases/tag/2.0.6",
+      "note": "Grandine uses BLS for consensus signatures in this release. The post-quantum branch uses a different verifier.",
+      "rows": [
+        {"component":"leanSPHINCS Verifier","integrated":"No","verified":"No","source":"https://github.com/grandinetech/grandine/blob/70a5c7ea6fbf07c22ecea09b7cdd71c3af93cbb0/helper_functions/src/verifier.rs#L235","check":"https://github.com/grandinetech/grandine/blob/70a5c7ea6fbf07c22ecea09b7cdd71c3af93cbb0/.github/workflows/release.yml#L138-L167","detail":"The individual signature check uses BLS."},
+        {"component":"leanXMSS Verifier","integrated":"No","verified":"No","source":"https://github.com/grandinetech/grandine/blob/70a5c7ea6fbf07c22ecea09b7cdd71c3af93cbb0/Cargo.toml#L483-L487","check":"https://github.com/grandinetech/grandine/blob/70a5c7ea6fbf07c22ecea09b7cdd71c3af93cbb0/.github/workflows/release.yml#L138-L167","detail":"The workspace selects BLS backends, not leanXMSS."},
+        {"component":"leanVM Verifier","integrated":"No","verified":"No","source":"https://github.com/grandinetech/grandine/blob/70a5c7ea6fbf07c22ecea09b7cdd71c3af93cbb0/helper_functions/src/verifier.rs#L212","check":"https://github.com/grandinetech/grandine/blob/70a5c7ea6fbf07c22ecea09b7cdd71c3af93cbb0/.github/workflows/release.yml#L138-L167","detail":"The client verifies an aggregate signature, not a leanVM proof."}
+      ]
+    },
+    {
+      "kind": "Development",
+      "label": "pq-devnet-2-wap",
+      "commit": "5386935c39b6608e93f7829aacf6289dd5b400a5",
+      "url": "https://github.com/grandinetech/grandine/blob/5386935c39b6608e93f7829aacf6289dd5b400a5/Cargo.toml#L374-L376",
+      "note": "The development branch pins leanVM and leanXMSS at bindings-v0.19.2 (17cb5cc6). The in-process backend compiles the Rust crates directly. It does not use the verified assembly wrappers.",
+      "rows": [
+        {"component":"leanSPHINCS Verifier","integrated":"No","verified":"No","source":"https://github.com/grandinetech/grandine/blob/5386935c39b6608e93f7829aacf6289dd5b400a5/pq_prover/src/in_process.rs#L230-L234","check":"https://github.com/grandinetech/grandine/blob/5386935c39b6608e93f7829aacf6289dd5b400a5/.github/workflows/release.yml#L139-L168","detail":"The backend supplies no leanSPHINCS claims."},
+        {"component":"leanXMSS Prover","integrated":"No","verified":"No","source":"https://github.com/grandinetech/grandine/blob/5386935c39b6608e93f7829aacf6289dd5b400a5/xmss/src/lean.rs#L64","check":"https://github.com/grandinetech/grandine/blob/5386935c39b6608e93f7829aacf6289dd5b400a5/.github/workflows/release.yml#L139-L168","detail":"The signer calls lean_xmss::sign in Rust."},
+        {"component":"leanXMSS Verifier","integrated":"No","verified":"No","source":"https://github.com/grandinetech/grandine/blob/5386935c39b6608e93f7829aacf6289dd5b400a5/xmss/src/lean.rs#L69-L79","check":"https://github.com/grandinetech/grandine/blob/5386935c39b6608e93f7829aacf6289dd5b400a5/.github/workflows/release.yml#L139-L168","detail":"The signature backend calls lean_xmss::verify in Rust."},
+        {"component":"leanVM Prover","integrated":"No","verified":"No","source":"https://github.com/grandinetech/grandine/blob/5386935c39b6608e93f7829aacf6289dd5b400a5/pq_prover/src/in_process.rs#L40-L52","check":"https://github.com/grandinetech/grandine/blob/5386935c39b6608e93f7829aacf6289dd5b400a5/.github/workflows/release.yml#L139-L168","detail":"Grandine calls lean_vm::aggregate. The completeness theorem covers the Lean prover."},
+        {"component":"leanVM Verifier","integrated":"No","verified":"No","source":"https://github.com/grandinetech/grandine/blob/5386935c39b6608e93f7829aacf6289dd5b400a5/pq_prover/src/in_process.rs#L167-L175","check":"https://github.com/grandinetech/grandine/blob/5386935c39b6608e93f7829aacf6289dd5b400a5/.github/workflows/release.yml#L139-L168","detail":"Grandine calls AggregateProof::verify in Rust. The security theorem covers the Lean verifier."}
+      ]
+    }
+  ]
+}

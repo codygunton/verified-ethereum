@@ -1,0 +1,55 @@
+{
+  "name": "Reth",
+  "layer": "Execution",
+  "repo": "paradigmxyz/reth",
+  "snapshots": [
+    {
+      "label": "v2.12.1",
+      "kind": "Release",
+      "commit": "749867fecaafa39bdc1b176976df0cee2c8f8f37",
+      "url": "https://github.com/paradigmxyz/reth/releases/tag/v2.12.1",
+      "note": "Cargo.lock has no lean_sphincs, lean-pq, XMSS or leanVM crate. evm2 1.0.0 from crates.io has no PQ dependency. alloy-eip8141 0.2.0 is pulled in by alloy-eips; it depends only on alloy-primitives and alloy-rlp and holds no verifier.",
+      "rows": [
+        {"component": "leanSPHINCS Verifier", "integrated": "No", "verified": "No", "source": "https://github.com/paradigmxyz/reth/blob/749867fecaafa39bdc1b176976df0cee2c8f8f37/Cargo.lock#L3758-L3798", "check": "https://github.com/paradigmxyz/reth/blob/749867fecaafa39bdc1b176976df0cee2c8f8f37/Cargo.toml#L452", "detail": "evm2 1.0.0 (crates.io) is the EVM and lists no leanSPHINCS dependency."},
+        {"component": "leanXMSS Verifier", "integrated": "No", "verified": "No", "source": "https://github.com/paradigmxyz/reth/blob/749867fecaafa39bdc1b176976df0cee2c8f8f37/Cargo.lock#L3758-L3798", "check": "https://github.com/paradigmxyz/reth/blob/749867fecaafa39bdc1b176976df0cee2c8f8f37/Cargo.toml#L452", "detail": "No XMSS crate or code in the tree."},
+        {"component": "leanVM Verifier", "integrated": "No", "verified": "No", "source": "https://github.com/paradigmxyz/reth/blob/749867fecaafa39bdc1b176976df0cee2c8f8f37/Cargo.lock#L3758-L3798", "check": "https://github.com/paradigmxyz/reth/blob/749867fecaafa39bdc1b176976df0cee2c8f8f37/Cargo.toml#L452", "detail": "No leanVM crate in Cargo.lock."}
+      ]
+    },
+    {
+      "label": "main",
+      "kind": "Development",
+      "commit": "6b21efe6d2e5a23a95aae6c9beed5b25779574d0",
+      "url": "https://github.com/paradigmxyz/reth/tree/6b21efe6d2e5a23a95aae6c9beed5b25779574d0",
+      "note": "Same as the release: no lean_sphincs or leanVM crate in Cargo.lock, and crates.io evm2 1.0.0. alloy-eip8141 0.3.0 defines LEANSPHINCS_VERIFIER and the key and signature lengths as constants only. The PQ work is on the hegota-devnet branches.",
+      "rows": [
+        {"component": "leanSPHINCS Verifier", "integrated": "No", "verified": "No", "source": "https://github.com/paradigmxyz/reth/blob/6b21efe6d2e5a23a95aae6c9beed5b25779574d0/Cargo.lock#L3563-L3603", "check": "https://github.com/paradigmxyz/reth/blob/6b21efe6d2e5a23a95aae6c9beed5b25779574d0/Cargo.toml#L454", "detail": "evm2 1.0.0 (crates.io) lists no leanSPHINCS dependency."},
+        {"component": "leanXMSS Verifier", "integrated": "No", "verified": "No", "source": "https://github.com/paradigmxyz/reth/blob/6b21efe6d2e5a23a95aae6c9beed5b25779574d0/Cargo.lock#L3563-L3603", "check": "https://github.com/paradigmxyz/reth/blob/6b21efe6d2e5a23a95aae6c9beed5b25779574d0/Cargo.toml#L454", "detail": "No XMSS crate or code in the tree."},
+        {"component": "leanVM Verifier", "integrated": "No", "verified": "No", "source": "https://github.com/paradigmxyz/reth/blob/6b21efe6d2e5a23a95aae6c9beed5b25779574d0/Cargo.lock#L3563-L3603", "check": "https://github.com/paradigmxyz/reth/blob/6b21efe6d2e5a23a95aae6c9beed5b25779574d0/Cargo.toml#L454", "detail": "No leanVM crate in Cargo.lock."}
+      ]
+    },
+    {
+      "label": "hegota-devnet-0",
+      "kind": "Development",
+      "commit": "2c85cc6ebb1c7c01cc65b26febd9084fdcdb7cf8",
+      "url": "https://github.com/paradigmxyz/reth/pull/29081",
+      "note": "Reth pins the fork Rimeeeeee/evm2 at 5bc1b1af. Its leanSPHINCS precompile calls lean_sphincs::verify from leanVM's crates/lean_sphincs at c61a17c (beta.3 parameters). That crate is the Rust source, compiled by Cargo as part of Reth's build, not the proved assembly. Open PR into main.",
+      "rows": [
+        {"component": "leanSPHINCS Verifier", "integrated": "No", "verified": "No", "source": "https://github.com/Rimeeeeee/evm2/blob/5bc1b1afb1faaccb49e57b32c960fb6999f58beb/crates/evm2/src/precompiles/frame_verifiers.rs#L80-L84", "check": "https://github.com/leanEthereum/leanVM/blob/c61a17c4349fc810cb3715cf6d7ae71a871da365/crates/lean_sphincs/Cargo.toml#L14-L15", "detail": "The Rust lean_sphincs 0.1.0 at c61a17c (Cargo.lock L5664-L5666), which depends only on keccak256 and does not include the proved assembly. LEANSPHINCS_VERIFIER dispatches to it at frame_verifiers.rs L95."},
+        {"component": "leanXMSS Verifier", "integrated": "No", "verified": "No", "source": "https://github.com/paradigmxyz/reth/blob/2c85cc6ebb1c7c01cc65b26febd9084fdcdb7cf8/Cargo.lock#L5664-L5669", "check": "https://github.com/Rimeeeeee/evm2/blob/5bc1b1afb1faaccb49e57b32c960fb6999f58beb/Cargo.toml#L52", "detail": "The only leanVM crate in Cargo.lock is lean_sphincs. Reth and the evm2 fork link no XMSS verifier."},
+        {"component": "leanVM Verifier", "integrated": "No", "verified": "No", "source": "https://github.com/paradigmxyz/reth/blob/2c85cc6ebb1c7c01cc65b26febd9084fdcdb7cf8/Cargo.lock#L5664-L5669", "check": "https://github.com/Rimeeeeee/evm2/blob/5bc1b1afb1faaccb49e57b32c960fb6999f58beb/Cargo.toml#L52", "detail": "No leanVM proof verifier crate in Cargo.lock."}
+      ]
+    },
+    {
+      "label": "hegota-devnet-1",
+      "kind": "Development",
+      "commit": "15a6707b3b93f7412a0e613b4adbfb63889c8360",
+      "url": "https://github.com/paradigmxyz/reth/pull/29305",
+      "note": "Reth pins Rimeeeeee/evm2 at cd5f00b1, which calls lean_sphincs::verify from leanVM's crates/lean_sphincs at 9e2be15 (bindings-v0.25.0, 160-bit parameters). That is Rust recompiled in Reth's build, outside the proved assembly path. Reth inserts the EIP-8483 leanXMSS verifier bytecode only in tests. Open WIP PR into hegota-devnet-0.",
+      "rows": [
+        {"component": "leanSPHINCS Verifier", "integrated": "No", "verified": "No", "source": "https://github.com/Rimeeeeee/evm2/blob/cd5f00b1c2da9ef14641dfdab303423801224b17/crates/evm2/src/precompiles/frame_verifiers.rs#L96-L100", "check": "https://github.com/leanEthereum/leanVM/blob/9e2be15fa108cebd2b374f20e7e5955af6cacdbf/crates/lean_sphincs/Cargo.toml#L14-L15", "detail": "The Rust lean_sphincs 0.1.0 at 9e2be15 (Cargo.lock L5666-L5668), which depends only on keccak256 and does not include the proved assembly. LEANSPHINCS_VERIFIER dispatches to it at frame_verifiers.rs L120."},
+        {"component": "leanXMSS Verifier", "integrated": "No", "verified": "No", "source": "https://github.com/paradigmxyz/reth/blob/15a6707b3b93f7412a0e613b4adbfb63889c8360/crates/ethereum/evm/src/execution.rs#L644", "check": "https://github.com/paradigmxyz/reth/blob/15a6707b3b93f7412a0e613b4adbfb63889c8360/crates/ethereum/evm/src/testdata/eip8483/README.md", "detail": "execution.rs is #![cfg(test)]. Its fixture verifier.bin is the 908-byte leanXMSS runtime, not the 757-byte runtime the EVM proof covers. In a node, the EIP-8483 verifier is contract code in chain state."},
+        {"component": "leanVM Verifier", "integrated": "No", "verified": "No", "source": "https://github.com/paradigmxyz/reth/blob/15a6707b3b93f7412a0e613b4adbfb63889c8360/Cargo.lock#L5666-L5671", "check": "https://github.com/Rimeeeeee/evm2/blob/cd5f00b1c2da9ef14641dfdab303423801224b17/Cargo.toml#L52", "detail": "The only leanVM crate in Cargo.lock is lean_sphincs. No proof verifier."}
+      ]
+    }
+  ]
+}

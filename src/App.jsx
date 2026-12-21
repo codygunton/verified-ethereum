@@ -1,5 +1,5 @@
 import {useEffect, useState, Fragment} from "react";
-import {Directory, DocumentHeader, Product, SpecViewer, Update, names} from "./Guide.jsx";
+import {Directory, DocumentHeader, GlobalNav, Product, SpecViewer, Update, names} from "./Guide.jsx";
 import {
   site, sig, ver, rel, gen, LEANVM, GH, NOTE_KINDS, fill, matches, viewOf, cellRoute, sameCell, varsOf,
   pkgLabel, platLabel, cellName, source, scopeText, firstCell,
@@ -54,20 +54,6 @@ function Sources({doc, refs, vars}) {
 const Chip = ({status, children}) => <span className={`chip c-${status}`}>{children ?? status}</span>;
 
 const Job = ({name}) => gen.jobs[name] ? <A href={gen.jobs[name]}>{name}</A> : name;
-
-function GlobalNav({page, originalPipeline}) {
-  return <nav className="gnav"><div className="gnav-inner">
-    <div className="masthead">
-      <a className="brand" href="#/">PQAI <em>Ethereum</em></a>
-      <span className="draft">Draft{originalPipeline && " except the pipeline"}</span>
-    </div>
-    <div className="gnav-links">
-      <a href="#/" aria-current={!page ? "page" : undefined}>Index</a>
-      <a href="#/production" aria-current={page === "production" ? "page" : undefined}>Production artifacts</a>
-      <a href={`#/release/${rel.tag}`}>Bindings {rel.tag.replace("bindings-", "")}</a>
-    </div>
-  </div></nav>;
-}
 
 function LocalNav({title, sections, cta}) {
   return (
@@ -127,7 +113,7 @@ function Pipeline({scheme, role, view}) {
   }
   const url = scheme === "sphincs" && role === "verifier" ? PIPELINE : `${PIPELINE}?${params}`;
   return <div className="wrap wide frame">
-    <p className="caption"><a href={url} target="_blank" rel="noopener">Open pipeline separately ↗</a></p>
+    <p className="caption"><a href={url} target="_blank" rel="noopener">Open pipeline separately</a></p>
     <iframe src={url} title={`${names[scheme]} ${role} pipeline`}/>
   </div>;
 }
@@ -153,7 +139,7 @@ function Statement({doc, s, vars}) {
   const provedBy = s.provedBy && <> Proved by <Ref doc={doc} r={s.provedBy} vars={vars}/>.</>;
   return (
     <div className="stmt">
-      {s.status === "pending" && <p><Chip status="pending">Not in this release</Chip> <A href={`${GH}${LEANVM}/pull/${s.pr}`}>Proposal #{s.pr} ↗</A></p>}
+      {s.status === "pending" && <p><Chip status="pending">Not in this release</Chip> <A href={`${GH}${LEANVM}/pull/${s.pr}`}>Proposal #{s.pr}</A></p>}
       {g && <p className="eyebrow">Lean / {g.kind === "def" ? "Definition" : g.kind}</p>}
       <h4><code>{src.decl}</code></h4>
       <p><Prose text={fill(s.gloss, vars)}/></p>
@@ -370,7 +356,7 @@ function Release() {
         <div className="wrap xwide">
           <h2>Artifacts</h2>
           <p className="lede">The Lean checkers inspect linked Linux files. For archives, the jobs check example consumers, not your final link. The Python source job checks an x86-64 Linux build only.</p>
-          <p className="caption">A checker pass does not show that every runtime calls the wrapper. The Java and .NET AArch64 check permits instructions outside the proof. <A href={`${GH}${LEANVM}/blob/${rel.commit}/.github/workflows/bindings-release.yml`}>Release workflow ↗</A></p>
+          <p className="caption">A checker pass does not show that every runtime calls the wrapper. The Java and .NET AArch64 check permits instructions outside the proof. <A href={`${GH}${LEANVM}/blob/${rel.commit}/.github/workflows/bindings-release.yml`}>Release workflow</A></p>
           <div className="table-card"><table className="data">
             <thead><tr><th>Artifact</th><th>Channel</th><th>Coverage</th><th>Built in</th><th>Checked in</th></tr></thead>
             <tbody>{rel.artifacts.map(a => (
@@ -412,13 +398,13 @@ export default function App() {
   let body;
   if (valid) body = <Endpoint key={hash} scheme={page} role={role} mode={mode} parts={selection}/>;
   else if (page === "release" && role === rel.tag) body = <Release/>;
-  else if (page === "production") body = <Product/>;
+  else if (page === "artifacts" && Object.hasOwn(gen.clients, role))
+    body = <Product id={role} revision={mode}/>;
+  else if (page === "production") body = <Product id="nethermind" revision={gen.production.consumer.commit}/>;
   else body = <Directory/>;
 
   return <>
-    <GlobalNav page={page} originalPipeline={page === "sphincs" && role === "verifier" && mode !== "theorems" &&
-      site.platforms.some(p => p.id === (selection[1] || sig.baseline.platform) && p.os === "linux") &&
-      site.packages.some(p => p.id === (selection[0] || sig.baseline.package))}/>
+    <GlobalNav/>
     <main>{body}</main>
     <Update/>
   </>;

@@ -1,0 +1,58 @@
+{
+  "name": "Besu",
+  "layer": "Execution",
+  "repo": "besu-eth/besu",
+  "snapshots": [
+    {
+      "label": "26.12.0",
+      "kind": "Release",
+      "commit": "2ff52e6e74d0c89b5e896cbe82377ab16ab27101",
+      "url": "https://github.com/besu-eth/besu/releases/tag/26.12.0",
+      "note": "The release has no lean-pq dependency and no EIP-8141 protocol verifiers. A grep of the tree finds no leanSPHINCS, leanXMSS or leanVM code.",
+      "rows": [
+        {"component": "leanSPHINCS Verifier", "integrated": "No", "verified": "No", "source": "https://github.com/besu-eth/besu/blob/2ff52e6e74d0c89b5e896cbe82377ab16ab27101/evm/src/main/java/org/hyperledger/besu/evm/precompile/MainnetPrecompiledContracts.java#L227-L231", "check": "https://github.com/besu-eth/besu/blob/2ff52e6e74d0c89b5e896cbe82377ab16ab27101/platform/build.gradle#L116-L126", "detail": "No Bogota registry and no LEANSPHINCS_VERIFIER. The platform BOM pins no io.github.crate-crypto:lean-pq."},
+        {"component": "leanXMSS Verifier", "integrated": "No", "verified": "No", "source": "https://github.com/besu-eth/besu/blob/2ff52e6e74d0c89b5e896cbe82377ab16ab27101/platform/build.gradle#L116-L126", "check": "https://github.com/besu-eth/besu/blob/2ff52e6e74d0c89b5e896cbe82377ab16ab27101/platform/build.gradle#L116-L126", "detail": "No lean-pq dependency and no XMSS code in the tree."},
+        {"component": "leanVM Verifier", "integrated": "No", "verified": "No", "source": "https://github.com/besu-eth/besu/blob/2ff52e6e74d0c89b5e896cbe82377ab16ab27101/platform/build.gradle#L116-L126", "check": "https://github.com/besu-eth/besu/blob/2ff52e6e74d0c89b5e896cbe82377ab16ab27101/platform/build.gradle#L116-L126", "detail": "No leanVM dependency or proof verification in the tree."}
+      ]
+    },
+    {
+      "label": "main",
+      "kind": "Development",
+      "commit": "b3ecdda12ffa3e8a9c2a2c52d1e52d8a4cde9888",
+      "url": "https://github.com/besu-eth/besu/tree/b3ecdda12ffa3e8a9c2a2c52d1e52d8a4cde9888",
+      "note": "main matches the release on these points: no lean-pq dependency and no EIP-8141 protocol verifiers. The PQ work is on the hegota-devnet branches.",
+      "rows": [
+        {"component": "leanSPHINCS Verifier", "integrated": "No", "verified": "No", "source": "https://github.com/besu-eth/besu/blob/b3ecdda12ffa3e8a9c2a2c52d1e52d8a4cde9888/evm/src/main/java/org/hyperledger/besu/evm/precompile/MainnetPrecompiledContracts.java#L227-L231", "check": "https://github.com/besu-eth/besu/blob/b3ecdda12ffa3e8a9c2a2c52d1e52d8a4cde9888/platform/build.gradle#L116-L126", "detail": "No Bogota registry and no LEANSPHINCS_VERIFIER. The platform BOM pins no lean-pq."},
+        {"component": "leanXMSS Verifier", "integrated": "No", "verified": "No", "source": "https://github.com/besu-eth/besu/blob/b3ecdda12ffa3e8a9c2a2c52d1e52d8a4cde9888/platform/build.gradle#L116-L126", "check": "https://github.com/besu-eth/besu/blob/b3ecdda12ffa3e8a9c2a2c52d1e52d8a4cde9888/platform/build.gradle#L116-L126", "detail": "No lean-pq dependency and no XMSS code in the tree."},
+        {"component": "leanVM Verifier", "integrated": "No", "verified": "No", "source": "https://github.com/besu-eth/besu/blob/b3ecdda12ffa3e8a9c2a2c52d1e52d8a4cde9888/platform/build.gradle#L116-L126", "check": "https://github.com/besu-eth/besu/blob/b3ecdda12ffa3e8a9c2a2c52d1e52d8a4cde9888/platform/build.gradle#L116-L126", "detail": "No leanVM dependency or proof verification in the tree."}
+      ]
+    },
+    {
+      "label": "hegota-devnet-1",
+      "kind": "Development",
+      "commit": "284fa9717c08b80523e73499367061b92bbe721e",
+      "url": "https://github.com/besu-eth/besu/tree/284fa9717c08b80523e73499367061b92bbe721e",
+      "note": "The Bogota precompile registry maps LEANSPHINCS_VERIFIER to NativeLeanSphincsVerifier, which calls LeanPq.sphincsVerify from io.github.crate-crypto:lean-pq 0.23.0-beta.3. hegota-devnet-0 (a11401aa) has the same pin and the same call. The jar Gradle pins (SHA-256 ce389e22…) is the one Maven Central serves. Its linux-x86_64 library has SHA-256 b3869a9a…, the library of leanVM bindings-v0.23.0-beta.3 (c61a17c). That release published to Maven without a linked-ELF check. Bogota is a devnet fork.",
+      "rows": [
+        {"component": "leanSPHINCS Verifier", "integrated": "Yes", "verified": "No", "source": "https://github.com/besu-eth/besu/blob/284fa9717c08b80523e73499367061b92bbe721e/crypto/algorithms/src/main/java/org/hyperledger/besu/crypto/NativeLeanSphincsVerifier.java#L33-L34", "check": "https://github.com/leanEthereum/leanVM/blob/c61a17c4349fc810cb3715cf6d7ae71a871da365/.github/workflows/bindings-release.yml#L1063-L1065", "detail": "lean-pq 0.23.0-beta.3 (platform/build.gradle L124). On Linux, lpq_sphincs_verify calls proved_sphincs::verify_raw, the proved assembly wrapper (bindings/native/src/lib.rs L429 at c61a17c). The Maven publish job needs only java-native: no linked-ELF check of the libraries. The macOS and Windows libraries use the Rust verifier."},
+        {"component": "leanXMSS Verifier", "integrated": "No", "verified": "No", "source": "https://github.com/besu-eth/besu/blob/284fa9717c08b80523e73499367061b92bbe721e/crypto/algorithms/src/main/java/org/hyperledger/besu/crypto/NativeLeanSphincsVerifier.java#L33-L34", "check": "https://github.com/besu-eth/besu/blob/284fa9717c08b80523e73499367061b92bbe721e/ethereum/core/src/main/java/org/hyperledger/besu/ethereum/mainnet/requests/RequestContractAddresses.java#L40-L53", "detail": "The only lean-pq call in main sources is sphincsVerify. EIP-8483 PQ registration is handled through predeploy contract addresses; Besu calls no XMSS verifier itself."},
+        {"component": "leanVM Verifier", "integrated": "No", "verified": "No", "source": "https://github.com/besu-eth/besu/blob/284fa9717c08b80523e73499367061b92bbe721e/crypto/algorithms/src/main/java/org/hyperledger/besu/crypto/NativeLeanSphincsVerifier.java#L33-L34", "check": "https://github.com/besu-eth/besu/blob/284fa9717c08b80523e73499367061b92bbe721e/platform/build.gradle#L124", "detail": "lean-pq is linked, but Besu calls no leanVM proof verifier from it."}
+      ]
+    },
+    {
+      "label": "PR #12345",
+      "kind": "Development",
+      "repo": "jflo/besu",
+      "commit": "e003000e23f28bb26b108e3a3a1ddbde402f0c38",
+      "url": "https://github.com/besu-eth/besu/pull/12345",
+      "note": "Proposal #12345 targets hegota-devnet-1, not a Besu release. Its lean-pq 0.25.0 JAR contains the same Linux libraries as leanVM run 50160629046. The checks below cover those native libraries, not the JVM or the choice of library at runtime.",
+      "rows": [
+        {"component": "leanSPHINCS Verifier · Linux x86-64", "integrated": "Yes", "verified": "Yes", "source": "https://github.com/jflo/besu/blob/e003000e23f28bb26b108e3a3a1ddbde402f0c38/crypto/algorithms/src/main/java/org/hyperledger/besu/crypto/NativeLeanSphincsVerifier.java#L33-L34", "check": "https://github.com/leanEthereum/leanVM/blob/9e2be15fa108cebd2b374f20e7e5955af6cacdbf/.github/workflows/bindings-release.yml#L1290-L1294", "detail": "The leanVM release job ran the strict checker on the linked x86-64 library."},
+        {"component": "leanSPHINCS Verifier · Linux AArch64", "integrated": "Yes", "verified": "No", "source": "https://github.com/jflo/besu/blob/e003000e23f28bb26b108e3a3a1ddbde402f0c38/crypto/algorithms/src/main/java/org/hyperledger/besu/crypto/NativeLeanSphincsVerifier.java#L33-L34", "check": "https://github.com/leanEthereum/leanVM/blob/9e2be15fa108cebd2b374f20e7e5955af6cacdbf/.github/workflows/bindings-release.yml#L1295-L1300", "detail": "The relaxed check allows the linker to rewrite instructions. The theorem does not cover these changes."},
+        {"component": "leanSPHINCS Verifier · macOS and Windows", "integrated": "No", "verified": "No", "source": "https://github.com/jflo/besu/blob/e003000e23f28bb26b108e3a3a1ddbde402f0c38/platform/build.gradle#L124", "check": "https://github.com/leanEthereum/leanVM/blob/9e2be15fa108cebd2b374f20e7e5955af6cacdbf/.github/workflows/bindings-release.yml#L1273-L1300", "detail": "These libraries use the Rust verifier, not the proved assembly."},
+        {"component": "leanXMSS Verifier", "integrated": "No", "verified": "No", "source": "https://github.com/jflo/besu/blob/e003000e23f28bb26b108e3a3a1ddbde402f0c38/crypto/algorithms/src/main/java/org/hyperledger/besu/crypto/NativeLeanSphincsVerifier.java#L33-L34", "check": "https://github.com/jflo/besu/blob/e003000e23f28bb26b108e3a3a1ddbde402f0c38/platform/build.gradle#L124", "detail": "lean-pq 0.25.0 ships a checked XMSS verifier, but Besu does not call LeanPq's XMSS functions."},
+        {"component": "leanVM Verifier", "integrated": "No", "verified": "No", "source": "https://github.com/jflo/besu/blob/e003000e23f28bb26b108e3a3a1ddbde402f0c38/crypto/algorithms/src/main/java/org/hyperledger/besu/crypto/NativeLeanSphincsVerifier.java#L33-L34", "check": "https://github.com/jflo/besu/blob/e003000e23f28bb26b108e3a3a1ddbde402f0c38/platform/build.gradle#L124", "detail": "Besu calls no leanVM proof verifier."}
+      ]
+    }
+  ]
+}

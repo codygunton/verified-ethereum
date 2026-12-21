@@ -1,5 +1,6 @@
 {
-  "title": "Formal Verification of PQAI Ethereum",
+  "title": "Verified Ethereum",
+  "drafts": ["sphincs/prover", "sphincs/contract", "xmss/prover", "xmss/verifier", "xmss/contract", "vm/prover", "vm/verifier", "vm/guest"],
   "release": "bindings-v0.25.0",
   "claimTitles": {"1": "Claim 1: the specification is secure", "2": "Claim 2: the machine code computes the specification", "3": "Claim 3: what runs is that machine code"},
   "headline": "On Linux, the Lean checker passed on every library that the release links, except Java and .NET on AArch64, which passed a relaxed check that the theorems do not cover. A program that you link holds the proved instructions when your link keeps them. Run the checker to know.",

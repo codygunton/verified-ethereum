@@ -1,0 +1,116 @@
+{
+  "name": "ethrex",
+  "layer": "Execution",
+  "repo": "lambdaclass/ethrex",
+  "snapshots": [
+    {
+      "label": "v34.0.0",
+      "kind": "Release",
+      "commit": "9fc282ff3fd8296444a29bca8dac2c5226485a0b",
+      "url": "https://github.com/lambdaclass/ethrex/releases/tag/v34.0.0",
+      "note": "Latest stable release (2026-12-09). The workspace pins no leanVM crate. No Rust source references lean_sphincs, lean_xmss or lean_vm. Checked Cargo.toml and *.rs.",
+      "rows": [
+        {"component": "leanSPHINCS Verifier", "integrated": "No", "verified": "No",
+         "source": "https://github.com/lambdaclass/ethrex/blob/9fc282ff3fd8296444a29bca8dac2c5226485a0b/Cargo.toml#L81-L176",
+         "check": "https://github.com/lambdaclass/ethrex/blob/9fc282ff3fd8296444a29bca8dac2c5226485a0b/Cargo.toml#L81-L176",
+         "detail": "No lean_sphincs in the workspace dependencies."},
+        {"component": "leanXMSS Verifier", "integrated": "No", "verified": "No",
+         "source": "https://github.com/lambdaclass/ethrex/blob/9fc282ff3fd8296444a29bca8dac2c5226485a0b/Cargo.toml#L81-L176",
+         "check": "https://github.com/lambdaclass/ethrex/blob/9fc282ff3fd8296444a29bca8dac2c5226485a0b/Cargo.toml#L81-L176",
+         "detail": "No lean_xmss in the workspace dependencies."},
+        {"component": "leanVM Verifier", "integrated": "No", "verified": "No",
+         "source": "https://github.com/lambdaclass/ethrex/blob/9fc282ff3fd8296444a29bca8dac2c5226485a0b/Cargo.toml#L81-L176",
+         "check": "https://github.com/lambdaclass/ethrex/blob/9fc282ff3fd8296444a29bca8dac2c5226485a0b/Cargo.toml#L81-L176",
+         "detail": "No lean_vm in the workspace dependencies."}
+      ]
+    },
+    {
+      "label": "main",
+      "kind": "Development",
+      "commit": "0e65a2849fea80870371d911f3cb5fbf1f3aca96",
+      "url": "https://github.com/lambdaclass/ethrex/tree/0e65a2849fea80870371d911f3cb5fbf1f3aca96",
+      "note": "Default branch (head 2026-12-18). Same result as the release: no leanVM crate in the manifests and no call site in Rust sources. The post-quantum work lives on the devnet branches below.",
+      "rows": [
+        {"component": "leanSPHINCS Verifier", "integrated": "No", "verified": "No",
+         "source": "https://github.com/lambdaclass/ethrex/blob/0e65a2849fea80870371d911f3cb5fbf1f3aca96/Cargo.toml#L86-L183",
+         "check": "https://github.com/lambdaclass/ethrex/blob/0e65a2849fea80870371d911f3cb5fbf1f3aca96/Cargo.toml#L86-L183",
+         "detail": "No lean_sphincs in the workspace dependencies."},
+        {"component": "leanXMSS Verifier", "integrated": "No", "verified": "No",
+         "source": "https://github.com/lambdaclass/ethrex/blob/0e65a2849fea80870371d911f3cb5fbf1f3aca96/Cargo.toml#L86-L183",
+         "check": "https://github.com/lambdaclass/ethrex/blob/0e65a2849fea80870371d911f3cb5fbf1f3aca96/Cargo.toml#L86-L183",
+         "detail": "No lean_xmss in the workspace dependencies."},
+        {"component": "leanVM Verifier", "integrated": "No", "verified": "No",
+         "source": "https://github.com/lambdaclass/ethrex/blob/0e65a2849fea80870371d911f3cb5fbf1f3aca96/Cargo.toml#L86-L183",
+         "check": "https://github.com/lambdaclass/ethrex/blob/0e65a2849fea80870371d911f3cb5fbf1f3aca96/Cargo.toml#L86-L183",
+         "detail": "No lean_vm in the workspace dependencies."}
+      ]
+    },
+    {
+      "label": "hegota-devnet-1",
+      "kind": "Development",
+      "commit": "2acc8607151c2e22a23fa4231386daae8d886fc7",
+      "url": "https://github.com/lambdaclass/ethrex/tree/2acc8607151c2e22a23fa4231386daae8d886fc7",
+      "note": "Devnet branch (head 2026-12-19). The EIP-8141 LEANSPHINCS_VERIFIER calls lean_sphincs::verify from leanVM at 9e2be15 (bindings-v0.25.0: 40-byte keys and messages, 6772-byte signatures). Cargo compiles that Rust crate from source, so the proved assembly path is not used. The leanXMSS verifier of EIP-8483 is an EVM contract address and ethrex runs no native code for it.",
+      "rows": [
+        {"component": "leanSPHINCS Verifier", "integrated": "No", "verified": "No",
+         "source": "https://github.com/lambdaclass/ethrex/blob/2acc8607151c2e22a23fa4231386daae8d886fc7/crates/vm/levm/src/protocol_verifiers.rs#L160-L185",
+         "check": "https://github.com/lambdaclass/ethrex/blob/2acc8607151c2e22a23fa4231386daae8d886fc7/Cargo.lock#L6422-L6424",
+         "detail": "Calls leansphincs_verify, a wrapper over the Rust lean_sphincs::verify pinned at leanVM 9e2be15 (Cargo.toml L156, crates/common/crypto/leansphincs.rs L31-L44). The crate is built from Rust source, so the proved assembly is not used."},
+        {"component": "leanXMSS Verifier", "integrated": "No", "verified": "No",
+         "source": "https://github.com/lambdaclass/ethrex/blob/2acc8607151c2e22a23fa4231386daae8d886fc7/crates/vm/system_contracts.rs#L134-L143",
+         "check": "https://github.com/lambdaclass/ethrex/blob/2acc8607151c2e22a23fa4231386daae8d886fc7/Cargo.toml#L156",
+         "detail": "Only an address constant for EIP-8483's EVM verifier contract. The client pins no lean_xmss crate."},
+        {"component": "leanVM Verifier", "integrated": "No", "verified": "No",
+         "source": "https://github.com/lambdaclass/ethrex/blob/2acc8607151c2e22a23fa4231386daae8d886fc7/Cargo.toml#L156",
+         "check": "https://github.com/lambdaclass/ethrex/blob/2acc8607151c2e22a23fa4231386daae8d886fc7/Cargo.lock#L6422-L6424",
+         "detail": "The client pins lean_sphincs only. No lean_vm crate."}
+      ]
+    },
+    {
+      "label": "hegota-devnet-0",
+      "kind": "Development",
+      "commit": "edb8ad9b5656c1a312dd662485a5a85ef46d881a",
+      "url": "https://github.com/lambdaclass/ethrex/tree/edb8ad9b5656c1a312dd662485a5a85ef46d881a",
+      "note": "Devnet branch (head 2026-12-19). Same wiring as hegota-devnet-1 but pins leanVM c61a17c (bindings-v0.23.0-beta.3: 36-byte keys, 5646-byte signatures, msg padded with four zero bytes). In that commit, lpq_sphincs_verify in the bindings calls the proved path, but ethrex calls the Rust lean_sphincs::verify directly.",
+      "rows": [
+        {"component": "leanSPHINCS Verifier", "integrated": "No", "verified": "No",
+         "source": "https://github.com/lambdaclass/ethrex/blob/edb8ad9b5656c1a312dd662485a5a85ef46d881a/crates/vm/levm/src/protocol_verifiers.rs#L125-L146",
+         "check": "https://github.com/lambdaclass/ethrex/blob/edb8ad9b5656c1a312dd662485a5a85ef46d881a/Cargo.lock#L6422-L6424",
+         "detail": "Calls the Rust lean_sphincs::verify at leanVM c61a17c (Cargo.toml L156, crates/common/crypto/leansphincs.rs L31-L44). The crate is compiled from source and does not go through the bindings' proved wrapper."},
+        {"component": "leanXMSS Verifier", "integrated": "No", "verified": "No",
+         "source": "https://github.com/lambdaclass/ethrex/blob/edb8ad9b5656c1a312dd662485a5a85ef46d881a/Cargo.toml#L156",
+         "check": "https://github.com/lambdaclass/ethrex/blob/edb8ad9b5656c1a312dd662485a5a85ef46d881a/Cargo.toml#L156",
+         "detail": "Only lean_sphincs is pinned. No lean_xmss crate."},
+        {"component": "leanVM Verifier", "integrated": "No", "verified": "No",
+         "source": "https://github.com/lambdaclass/ethrex/blob/edb8ad9b5656c1a312dd662485a5a85ef46d881a/Cargo.toml#L156",
+         "check": "https://github.com/lambdaclass/ethrex/blob/edb8ad9b5656c1a312dd662485a5a85ef46d881a/Cargo.toml#L156",
+         "detail": "Only lean_sphincs is pinned. No lean_vm crate."}
+      ]
+    },
+    {
+      "label": "eip-8504-proof-frames",
+      "kind": "Development",
+      "commit": "97a1b5a72f24d95f75aa2de3f5bc766017f78a55",
+      "url": "https://github.com/lambdaclass/ethrex/tree/97a1b5a72f24d95f75aa2de3f5bc766017f78a55",
+      "note": "Experimental branch (head 2026-11-27, merge of PR #7591). It pins lean_sphincs and lean_vm (feature experimental_prover) at leanVM 92a97c9, which uses the older 7740-byte signatures. It verifies EIP-8504 dependency witnesses with lean_sphincs::verify and aggregates them with the leanVM prover and verifier. pq-el-devnet-0 pins the same rev for signatures only.",
+      "rows": [
+        {"component": "leanSPHINCS Verifier", "integrated": "No", "verified": "No",
+         "source": "https://github.com/lambdaclass/ethrex/blob/97a1b5a72f24d95f75aa2de3f5bc766017f78a55/crates/blockchain/dependency_witnesses.rs#L27-L36",
+         "check": "https://github.com/lambdaclass/ethrex/blob/97a1b5a72f24d95f75aa2de3f5bc766017f78a55/Cargo.lock#L6461-L6463",
+         "detail": "Calls the Rust lean_sphincs::verify at leanVM 92a97c9 (Cargo.toml L148), compiled from source and not through the proved assembly."},
+        {"component": "leanXMSS Verifier", "integrated": "No", "verified": "No",
+         "source": "https://github.com/lambdaclass/ethrex/blob/97a1b5a72f24d95f75aa2de3f5bc766017f78a55/crates/common/crypto/leansphincs_aggregation.rs#L53-L72",
+         "check": "https://github.com/lambdaclass/ethrex/blob/97a1b5a72f24d95f75aa2de3f5bc766017f78a55/Cargo.lock#L6483-L6485",
+         "detail": "lean_xmss is in the lockfile only as a transitive dependency of lean_vm. The client passes no XMSS claims (lean_xmss: Vec::new())."},
+        {"component": "leanVM Verifier", "integrated": "No", "verified": "No",
+         "source": "https://github.com/lambdaclass/ethrex/blob/97a1b5a72f24d95f75aa2de3f5bc766017f78a55/crates/common/crypto/leansphincs_aggregation.rs#L138-L147",
+         "check": "https://github.com/lambdaclass/ethrex/blob/97a1b5a72f24d95f75aa2de3f5bc766017f78a55/Cargo.toml#L149",
+         "detail": "Calls the Rust AggregateProof::from_bytes and verify of lean_vm at 92a97c9, from dependency_proof.rs L127. This is the unproved Rust verifier."},
+        {"component": "leanVM Prover", "integrated": "No", "verified": "No",
+         "source": "https://github.com/lambdaclass/ethrex/blob/97a1b5a72f24d95f75aa2de3f5bc766017f78a55/crates/common/crypto/leansphincs_aggregation.rs#L74",
+         "check": "https://github.com/lambdaclass/ethrex/blob/97a1b5a72f24d95f75aa2de3f5bc766017f78a55/crates/blockchain/dependency_proof.rs#L72",
+         "detail": "Calls lean_vm::aggregate with the experimental_prover feature at 92a97c9. No formal proof covers this prover."}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,74 @@
+{
+  "name": "Geth",
+  "layer": "Execution",
+  "repo": "ethereum/go-ethereum",
+  "snapshots": [
+    {
+      "label": "v1.17.11",
+      "kind": "Release",
+      "commit": "8f1cb1550562e2066276b9b815af025758e03926",
+      "url": "https://github.com/ethereum/go-ethereum/releases/tag/v1.17.11",
+      "note": "Latest stable release (2026-12-03, release/1.17). The crypto tree has no leansphincs package and go.mod pins no leanVM, leanXMSS or leanSPHINCS dependency. Checked go.mod and crypto/ only.",
+      "rows": [
+        {"component": "leanSPHINCS Verifier", "integrated": "No", "verified": "No",
+         "source": "https://github.com/ethereum/go-ethereum/blob/8f1cb1550562e2066276b9b815af025758e03926/crypto/crypto.go#L17-L38",
+         "check": "https://github.com/ethereum/go-ethereum/blob/8f1cb1550562e2066276b9b815af025758e03926/go.mod#L5-L81",
+         "detail": "No leanSPHINCS code under crypto/ and no such module in go.mod."},
+        {"component": "leanXMSS Verifier", "integrated": "No", "verified": "No",
+         "source": "https://github.com/ethereum/go-ethereum/blob/8f1cb1550562e2066276b9b815af025758e03926/go.mod#L5-L81",
+         "check": "https://github.com/ethereum/go-ethereum/blob/8f1cb1550562e2066276b9b815af025758e03926/go.mod#L5-L81",
+         "detail": "No leanXMSS module in go.mod."},
+        {"component": "leanVM Verifier", "integrated": "No", "verified": "No",
+         "source": "https://github.com/ethereum/go-ethereum/blob/8f1cb1550562e2066276b9b815af025758e03926/go.mod#L5-L81",
+         "check": "https://github.com/ethereum/go-ethereum/blob/8f1cb1550562e2066276b9b815af025758e03926/go.mod#L5-L81",
+         "detail": "No leanVM or lean-pq binding in go.mod."}
+      ]
+    },
+    {
+      "label": "master",
+      "kind": "Development",
+      "commit": "5098f6bd9db04e916180223c8d88d851ca4ca6b8",
+      "url": "https://github.com/ethereum/go-ethereum/tree/5098f6bd9db04e916180223c8d88d851ca4ca6b8",
+      "note": "PR #36137 (merged 2026-12-14) added crypto/leansphincs, a native Go implementation of leanSPHINCS that follows the Lean spec in ethereum/lean-sphincs. Nothing outside the package and its tests calls it at this commit. It does not use leanVM's Rust crates or proved assembly.",
+      "rows": [
+        {"component": "leanSPHINCS Verifier", "integrated": "No", "verified": "No",
+         "source": "https://github.com/ethereum/go-ethereum/blob/5098f6bd9db04e916180223c8d88d851ca4ca6b8/crypto/leansphincs/leansphincs.go#L152",
+         "check": "https://github.com/ethereum/go-ethereum/blob/5098f6bd9db04e916180223c8d88d851ca4ca6b8/crypto/leansphincs/leansphincs.go#L32-L35",
+         "detail": "Go reimplementation, leansphincs.Verify, which imports only bytes and errors. It is not the proved verifier and no client code calls it."},
+        {"component": "leanSPHINCS Signer", "integrated": "No", "verified": "No",
+         "source": "https://github.com/ethereum/go-ethereum/blob/5098f6bd9db04e916180223c8d88d851ca4ca6b8/crypto/leansphincs/leansphincs.go#L286",
+         "check": "https://github.com/ethereum/go-ethereum/blob/5098f6bd9db04e916180223c8d88d851ca4ca6b8/crypto/leansphincs/leansphincs.go#L205",
+         "detail": "Go GenerateKey and Sign in the same package. They are a reimplementation, not leanVM's signer."},
+        {"component": "leanXMSS Verifier", "integrated": "No", "verified": "No",
+         "source": "https://github.com/ethereum/go-ethereum/blob/5098f6bd9db04e916180223c8d88d851ca4ca6b8/go.mod#L5-L81",
+         "check": "https://github.com/ethereum/go-ethereum/blob/5098f6bd9db04e916180223c8d88d851ca4ca6b8/go.mod#L5-L81",
+         "detail": "No leanXMSS code or module found."},
+        {"component": "leanVM Verifier", "integrated": "No", "verified": "No",
+         "source": "https://github.com/ethereum/go-ethereum/blob/5098f6bd9db04e916180223c8d88d851ca4ca6b8/go.mod#L5-L81",
+         "check": "https://github.com/ethereum/go-ethereum/blob/5098f6bd9db04e916180223c8d88d851ca4ca6b8/go.mod#L5-L81",
+         "detail": "No leanVM or lean-pq binding in go.mod."}
+      ]
+    },
+    {
+      "label": "hegota-devnet-0",
+      "kind": "Development",
+      "commit": "189a6185d5265d5ee1d0132b29c7cdd86df3cfe2",
+      "url": "https://github.com/ethereum/go-ethereum/tree/189a6185d5265d5ee1d0132b29c7cdd86df3cfe2",
+      "note": "Devnet branch (head 2026-12-17). The EIP-8141 LEANSPHINCS_VERIFIER at 0x81a3 calls Geth's own Go leansphincs.Verify, with 36-byte keys and 5646-byte signatures. Closed PRs #36267 and #36384 proposed the same wiring.",
+      "rows": [
+        {"component": "leanSPHINCS Verifier", "integrated": "No", "verified": "No",
+         "source": "https://github.com/ethereum/go-ethereum/blob/189a6185d5265d5ee1d0132b29c7cdd86df3cfe2/core/vm/protocol_verifiers.go#L96-L106",
+         "check": "https://github.com/ethereum/go-ethereum/blob/189a6185d5265d5ee1d0132b29c7cdd86df3cfe2/crypto/leansphincs/leansphincs.go#L152",
+         "detail": "The protocol verifier runs the Go reimplementation, not leanVM's lean_sphincs or the proved assembly. Sizes are in params/protocol_params.go L48-L49."},
+        {"component": "leanXMSS Verifier", "integrated": "No", "verified": "No",
+         "source": "https://github.com/ethereum/go-ethereum/blob/189a6185d5265d5ee1d0132b29c7cdd86df3cfe2/go.mod#L5-L81",
+         "check": "https://github.com/ethereum/go-ethereum/blob/189a6185d5265d5ee1d0132b29c7cdd86df3cfe2/go.mod#L5-L81",
+         "detail": "No leanXMSS code or module found."},
+        {"component": "leanVM Verifier", "integrated": "No", "verified": "No",
+         "source": "https://github.com/ethereum/go-ethereum/blob/189a6185d5265d5ee1d0132b29c7cdd86df3cfe2/go.mod#L5-L81",
+         "check": "https://github.com/ethereum/go-ethereum/blob/189a6185d5265d5ee1d0132b29c7cdd86df3cfe2/go.mod#L5-L81",
+         "detail": "No leanVM or lean-pq binding in go.mod."}
+      ]
+    }
+  ]
+}
