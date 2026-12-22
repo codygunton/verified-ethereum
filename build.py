@@ -281,8 +281,8 @@ def register_pages(specs, pages, release, sources):
     pins[LEANVM] = release["commit"]
     for name, spec in specs.items():
         repo, rev = spec["repo"], spec["commit"]
-        if pins[repo] != rev:
-            sys.exit(f"error: {name} does not match the release")
+        if repo != LEANVM:
+            add(dict(repo=repo, commit=rev, path="formal/README.md"))
         for section in spec["sections"]:
             add(dict(repo=repo, commit=rev, path=section["formal"], decl=section["decl"]), True)
             add(dict(repo=repo, commit=rev, path=section["path"]))
@@ -346,6 +346,37 @@ def client_sources(clients):
     return files
 
 
+def check_assurance(records, specs, pages, release):
+    expected = {f"{name}/{role}" for name, roles in pages.items() for role in {*roles, "verifier"}}
+    if set(records) != expected:
+        sys.exit(f"error: assurance records differ from components: {set(records) ^ expected}")
+    for key, record in records.items():
+        name, role = key.split("/")
+        if record["audit"] not in (None, "unscheduled", "scheduled", "in progress", "done"):
+            sys.exit(f"error: invalid audit status for {key}")
+        if role == "protocol":
+            pin = specs[name]
+        elif role == "contract":
+            pin = pages[name][role]["statements"][0]
+        else:
+            pin = dict(repo=LEANVM, commit=release["commit"])
+        repo = pin["repo"]
+        for url in (record["tests"], record["fuzz"]):
+            if not url:
+                continue
+            prefix = f"https://github.com/{repo}/"
+            if url.startswith(f"{prefix}blob/{pin['commit']}/"):
+                continue
+            job = re.fullmatch(r"actions/runs/(\d+)/job/(\d+)", url.removeprefix(prefix))
+            if not job:
+                sys.exit(f"error: unpinned test evidence for {key}: {url}")
+            run, number = job.groups()
+            raw = cached(f"test-job-{number}", lambda: gh(f"repos/{repo}/actions/jobs/{number}",
+                         "--jq", "[.run_id,.head_sha,.conclusion] | @tsv"))
+            if not raw or raw.split() != [run, pin["commit"], "success"]:
+                sys.exit(f"error: cannot confirm test job for {key}: {url}")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", default=os.path.join(HERE, "data"))
@@ -382,16 +413,23 @@ def main():
     specs = load("schemes.json")
     specs["vm"] = catalog.vm_spec(release["commit"])
     pages = catalog.endpoints(specs, load)
+    check_assurance(load("assurance.json"), specs, pages, release)
     register_pages(specs, pages, release, sources)
     clients = {path.stem: load(f"clients/{path.name}") for path in sorted(Path(args.data, "clients").glob("*.json"))}
     for client in clients.values():
         client["snapshots"] = [s for s in client["snapshots"] if s["kind"] == "Release"]
     evidence = client_sources(clients)
+    libraries = load("libraries.json")
+    for name, lib in libraries.items():
+        if name in clients or lib["url"] != f"https://github.com/{lib['repo']}/releases/tag/{lib['label']}":
+            sys.exit(f"error: invalid library release for {name}")
+    release_pins = {pin["repo"]: pin["commit"] for pin in release["specs"]}
     for doc in docs.values():
         if doc["commit"] != release["commit"]:
             sys.exit(f"error: {doc['id']} commit does not match {release['tag']}")
     for name, row in docs["signatures.json"]["vars"].items():
-        if (row["schemeRepo"], row["schemeCommit"]) != (specs[name]["repo"], specs[name]["commit"]):
+        repo = specs[name]["repo"]
+        if (row["schemeRepo"], row["schemeCommit"]) != (repo, release_pins[repo]):
             sys.exit(f"error: {name} has inconsistent scheme pins")
 
     trees = {}
@@ -404,6 +442,9 @@ def main():
         tags = {(client["repo"], s["label"], s["commit"]):
                 pool.submit(gh, f"repos/{client['repo']}/commits/{s['label']}", "--jq", ".sha")
                 for client in clients.values() for s in client["snapshots"] if s["kind"] == "Release"}
+        for lib in libraries.values():
+            repo, tag = lib["repo"], lib["label"]
+            tags[repo, tag, lib["commit"]] = pool.submit(gh, f"repos/{repo}/commits/{tag}", "--jq", ".sha")
         for c in {s["commit"] for s in sources.values() if s["repo"] == LEANVM}:
             trees[c] = pool.submit(tree, c)
         for t in need_text:
@@ -494,10 +535,10 @@ def main():
         sys.exit(1)
     with open(args.out, "w", encoding="utf-8") as f:
         json.dump({"statements": statements, "refs": refs, "jobs": jobs, "specs": specs,
-                   "pages": pages, "release": release, "latest": latest, "clients": clients,
+                   "pages": pages, "release": release, "latest": latest, "clients": clients, "libraries": libraries,
                    "update": website_update(args.out)}, f, indent=1, ensure_ascii=False)
     print(f"ok: {len(statements)} statements, {len(refs)} refs, {len(jobs)} jobs, "
-          f"{len(tags)} client releases, {len(evidence)} client sources -> {args.out}")
+          f"{len(tags)} artifact releases, {len(evidence)} client sources -> {args.out}")
 
 
 if __name__ == "__main__":

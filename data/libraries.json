@@ -1,0 +1,26 @@
+{
+  "go-libp2p": {
+    "name": "go-libp2p",
+    "repo": "libp2p/go-libp2p",
+    "label": "v0.55.0",
+    "commit": "12643726f44c21665f8321ca47fb43565a30c0c0",
+    "url": "https://github.com/libp2p/go-libp2p/releases/tag/v0.55.0",
+    "description": "Go implementation of libp2p, the peer-to-peer networking stack that the Ethereum consensus-layer networking specification builds on."
+  },
+  "rust-libp2p": {
+    "name": "rust-libp2p",
+    "repo": "libp2p/rust-libp2p",
+    "label": "v0.57.1",
+    "commit": "2fed78f074af91e0c7440eedd08b8f898ad4a3fe",
+    "url": "https://github.com/libp2p/rust-libp2p/releases/tag/v0.57.1",
+    "description": "Rust implementation of libp2p, the peer-to-peer networking stack that the Ethereum consensus-layer networking specification builds on."
+  },
+  "leanvm-bindings": {
+    "name": "leanVM bindings",
+    "repo": "leanEthereum/leanVM",
+    "label": "bindings-v0.26.0",
+    "commit": "5693a0f899bf77f02e59c567e88c8ac22302555a",
+    "url": "https://github.com/leanEthereum/leanVM/releases/tag/bindings-v0.26.0",
+    "description": "Language bindings for the leanSPHINCS and leanXMSS post-quantum signature schemes, published as lean-pq packages."
+  }
+}

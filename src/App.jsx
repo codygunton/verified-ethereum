@@ -246,8 +246,6 @@ function Endpoint({scheme, role, mode, parts}) {
   else if (tab === "theorems") {
     const doc = scheme === "vm" ? ver : sig;
     const entries = [...(page?.statements || [])];
-    if (protocol && scheme !== "vm")
-      entries.push(...sig.statements.filter(s => s.repo && matches(s.scope, {scheme})));
     if (scheme === "vm") {
       for (const s of ver.statements) {
         if (role !== "verifier" && s.decl !== "Security.Theorems") continue;
@@ -278,7 +276,8 @@ export default function App() {
   const valid = Object.hasOwn(names, page) && (role === "verifier" || Object.hasOwn(gen.pages[page], role));
   let body;
   if (valid) body = <Endpoint key={hash} scheme={page} role={role} mode={mode} parts={selection}/>;
-  else if (page === "artifacts" && Object.hasOwn(gen.clients, role)) body = <Product id={role}/>;
+  else if (page === "artifacts" && (Object.hasOwn(gen.clients, role) || Object.hasOwn(gen.libraries, role)))
+    body = <Product id={role}/>;
   else body = <Directory/>;
 
   return <>

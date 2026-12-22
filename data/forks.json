@@ -7,10 +7,6 @@
       {"eip": 8141, "links": [["sphincs/prover", "leanSPHINCS signer"], ["sphincs/verifier", "verifier"]]},
       {"eip": 8483, "links": [["xmss/contract", "leanXMSS registration verifier"]]}
     ]},
-    {"name": "Izar (I*)", "source": "calls/acdc/193/", "note": "Scope undecided. The proposals below have no assigned fork."}
-  ],
-  "unassigned": [
-    {"eip": 8530, "links": [["xmss/prover", "leanXMSS signing"], ["xmss/verifier", "consensus verification"]]},
-    {"eip": 8288, "links": [["vm/prover", "leanVM aggregation"], ["vm/verifier", "verification"], ["vm/guest", "guest"]]}
+    {"name": "Izar (I*)", "source": "calls/acdc/193/", "note": "Scope undecided."}
   ]
 }

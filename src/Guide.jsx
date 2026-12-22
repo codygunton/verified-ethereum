@@ -1,5 +1,6 @@
 import {useRef, useState} from 'react';
 import roadmap from '../data/forks.json';
+import assurance from '../data/assurance.json';
 import {GH, LEANVM, gen, site, source} from './lib.js';
 
 export const names = {sphincs: 'leanSPHINCS', xmss: 'leanXMSS', vm: 'leanVM'};
@@ -22,13 +23,16 @@ const directory = {
       .map(role => ({label: labels[role], href: `#/${key}/${role}`,
         evidence: site.overview[key === 'vm' ? 'vm' : 'signatures'][role]})),
   })),
-  Artifacts: ['Consensus', 'Execution'].map(layer => ({
+  Artifacts: [...['Consensus', 'Execution'].map(layer => ({
     name: layer, links: Object.entries(gen.clients).filter(([, client]) => client.layer === layer)
       .map(([id, client]) => ({label: client.name, href: `#/artifacts/${id}`})),
-  })),
+  })), {
+    name: 'Library', links: Object.entries(gen.libraries).map(([id, library]) =>
+      ({label: library.name, href: `#/artifacts/${id}`})),
+  }],
 };
 
-const levels = {proved: 'Proved', partial: 'Partial proof', tested: 'Tested only'};
+const levels = {proved: 'Proved', partial: 'Partial proof', tested: 'Proof gap'};
 
 function Links({section, overview = false}) {
   return directory[section].map(({name, links}) =>
@@ -74,10 +78,6 @@ function Targets({items}) {
 
 function Timeline() {
   return <section className="timeline" aria-label="Mainnet forks in sequence">
-    <div className="overview-heading">
-      <h2>Mainnet forks</h2>
-      <span><a href={`${forkcast}pqai/`}>Forkcast PQAI</a> · Reviewed {dateLabel(roadmap.reviewed)}</span>
-    </div>
     <ol>{roadmap.forks.map(({name, source, date, landed, scenario, targets, note}) =>
       <li key={name} className={landed ? 'landed' : ''}>
         <div className="fork-date">{landed ? 'Live' : date ? 'Projected' : 'Unscheduled'}{date && <> · <time dateTime={date}>{dateLabel(date)}</time></>}</div>
@@ -86,14 +86,13 @@ function Timeline() {
         {note}
         {targets && <><strong>Verify before activation</strong><Targets items={targets}/></>}
       </li>)}</ol>
-    <div className="later"><strong>No fork assigned</strong><Targets items={roadmap.unassigned}/></div>
   </section>;
 }
 
 export function Directory() {
   return <div className="wrap directory">
     <header><h1>Verified <em>Ethereum</em></h1>
-      <p>Tracking formal verification of Ethereum protocols, their verified implementations, and the integration of these into client software</p></header>
+      <p>Tracking testing, auditing, and formal verification of Ethereum protocols and their implementations.</p></header>
     <Timeline/>
     <section className="overview">
       <div className="overview-heading">
@@ -105,6 +104,26 @@ export function Directory() {
     </section>
     <section><h2>Artifacts</h2><Links section="Artifacts"/></section>
   </div>;
+}
+
+function Assurance({scheme, role}) {
+  const {audit, auditUrl, tests, fuzz, fuzzLabel} = assurance[`${scheme}/${role}`];
+  const spec = gen.specs[scheme];
+  const pin = gen.release.specs.find(s => s.repo === spec.repo);
+  const contract = role === 'contract';
+  return <>
+    <div className="assurance">
+      <span>Audit status: {auditUrl ? <a href={auditUrl}>{audit || 'Unconfirmed (draft plan)'}</a> : audit || 'Unconfirmed'}</span>
+      <span>Test coverage: {tests ? <a href={tests}>{tests.includes('/actions/') ? 'CI run' : 'Test suite'}</a> : 'No report'}</span>
+      <span>Fuzzing: {fuzz ? <a href={fuzz}>{fuzzLabel || 'CI run'}</a> : 'No report'}</span>
+    </div>
+    {role !== 'protocol' && pin && pin.commit !== spec.commit &&
+      <p className="proof-scope">
+        {contract ? 'The proof covers an earlier contract, not the current verifier bytecode.' :
+          <>The release evidence uses {names[scheme]} <Revision pin={pin}/>.</>}
+        {' '}It does not establish conformance to the <a href={`#/${scheme}/protocol`}>canonical specification</a> <Revision pin={spec}/>.
+      </p>}
+  </>;
 }
 
 export function DocumentHeader({scheme, role, tab, parts, page}) {
@@ -123,6 +142,7 @@ export function DocumentHeader({scheme, role, tab, parts, page}) {
           {gen.latest !== gen.release.tag && <> · Evidence: <a href={`${GH}${LEANVM}/releases/tag/${gen.release.tag}`}>{gen.release.tag}</a></>}
         </span>}
     </div>
+    <Assurance scheme={scheme} role={role}/>
     <nav className="tabs" aria-label="Views">{[protocol ? 'spec' : 'trust', 'theorems'].map(id =>
       <a key={id} aria-current={tab === id ? 'page' : undefined} href={`#/${scheme}/${role}/${id}${suffix}`}>
         {id === 'spec' ? 'Spec viewer' : id === 'trust' ? 'Trust' : protocol ? 'Theorem viewer' : 'Theorems'}
@@ -226,17 +246,18 @@ function Status({value, href}) {
 
 export function Product({id}) {
   const client = gen.clients[id];
-  const selected = client.snapshots.find(s => s.kind === 'Release');
+  const selected = client ? client.snapshots.find(s => s.kind === 'Release') : gen.libraries[id];
+  const {name, repo} = client || selected;
   return <article className="wrap client">
     <header className="document">
-      <h1>{client.name}</h1>
+      <h1>{name}</h1>
       <div className="pins">
-        <a href={`${GH}${client.repo}`}>GitHub · {client.repo}</a>
+        <a href={`${GH}${repo}`}>GitHub · {repo}</a>
         <span>Current release: <a href={selected.url}>{selected.label}</a></span>
-        <Revision pin={{repo: client.repo, commit: selected.commit}}/>
+        <Revision pin={{repo, commit: selected.commit}}/>
       </div>
     </header>
-    <table className="integration">
+    {!client ? <p>{selected.description}</p> : <table className="integration">
       <thead><tr><th scope="col">Component</th>
         <Definition label="Integrated">Does the client call a library function that a formal proof covers?</Definition>
         <Definition label="Verified integration">Did the build check that the final binary contains the verified assembly?</Definition>
@@ -253,6 +274,6 @@ export function Product({id}) {
           <Status value={row.verified} href={row.check}/>
         </tr>;
       })}</tbody>
-    </table>
+    </table>}
   </article>;
 }

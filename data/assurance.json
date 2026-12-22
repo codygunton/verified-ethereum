@@ -1,0 +1,70 @@
+{
+  "sphincs/protocol": {
+    "audit": "in progress",
+    "auditUrl": "https://github.com/ethereum/lean-sphincs/blob/395169fc92c7c378aa7f39ef9c06af38a2ace67c/README.md",
+    "tests": "https://github.com/ethereum/lean-sphincs/actions/runs/51091465376/job/157762466742",
+    "fuzz": null
+  },
+  "sphincs/prover": {
+    "audit": null,
+    "tests": "https://github.com/leanEthereum/leanVM/actions/runs/50159862640/job/154681751053",
+    "fuzz": null
+  },
+  "sphincs/verifier": {
+    "audit": null,
+    "tests": "https://github.com/leanEthereum/leanVM/actions/runs/50159862311/job/154680854155",
+    "fuzz": "https://github.com/leanEthereum/leanVM/actions/runs/50159862331/job/154683798915",
+    "fuzzLabel": "Randomized tests"
+  },
+  "sphincs/contract": {
+    "audit": null,
+    "tests": "https://github.com/tcoratger/lean-sphincs-fv/blob/0fd3842d4c412f9cc650ada49f98d6d6982b9620/evm/test/LeanSphincs.t.sol",
+    "fuzz": null
+  },
+  "xmss/protocol": {
+    "audit": "in progress",
+    "auditUrl": "https://github.com/ethereum/lean-xmss/blob/d0c79c5754a7117acbc98ad2caaa39957729e5d0/README.md",
+    "tests": "https://github.com/ethereum/lean-xmss/actions/runs/50934065880/job/157233439632",
+    "fuzz": null
+  },
+  "xmss/prover": {
+    "audit": null,
+    "tests": "https://github.com/leanEthereum/leanVM/actions/runs/50159862640/job/154681751053",
+    "fuzz": null
+  },
+  "xmss/verifier": {
+    "audit": null,
+    "tests": "https://github.com/leanEthereum/leanVM/actions/runs/50159862311/job/154680854155",
+    "fuzz": "https://github.com/leanEthereum/leanVM/actions/runs/50159862331/job/154683798915",
+    "fuzzLabel": "Randomized tests"
+  },
+  "xmss/contract": {
+    "audit": null,
+    "tests": "https://github.com/tcoratger/lean-xmss-fv/blob/d63f5274d8632d51519e46aacf826fbcbd3ba8b7/evm/test/LeanXmss.t.sol",
+    "fuzz": null
+  },
+  "vm/protocol": {
+    "audit": null,
+    "auditUrl": "https://pq.ethereum.org/plan/",
+    "tests": "https://github.com/leanEthereum/leanVM/actions/runs/50159862311/job/154680853796",
+    "fuzz": null
+  },
+  "vm/prover": {
+    "audit": null,
+    "auditUrl": "https://pq.ethereum.org/plan/",
+    "tests": "https://github.com/leanEthereum/leanVM/actions/runs/50159862311/job/154680853796",
+    "fuzz": null
+  },
+  "vm/verifier": {
+    "audit": null,
+    "auditUrl": "https://pq.ethereum.org/plan/",
+    "tests": "https://github.com/leanEthereum/leanVM/actions/runs/50159862640/job/154681751053",
+    "fuzz": "https://github.com/leanEthereum/leanVM/actions/runs/50159862311/job/154680853796"
+  },
+  "vm/guest": {
+    "audit": null,
+    "auditUrl": "https://pq.ethereum.org/plan/",
+    "tests": "https://github.com/leanEthereum/leanVM/actions/runs/50159862640/job/154681751053",
+    "fuzz": null
+  }
+}

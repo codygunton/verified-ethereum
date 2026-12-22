@@ -41,8 +41,8 @@ def endpoints(specs, load):
                          "The adversary chooses a program, input, execution and rate after at most Q queries. A valid choice requires a valid execution of committed size at most 2^30 and a rate exponent from 1 to 4. The probability of a valid choice and failure is at most (Q + 2^52)/2^320 + (Q + 2^82)²/2^508 in the random-permutation model. Failure means no proof or rejection. This covers the Lean prover with 2^25 nonce attempts, not the Rust prover."),
             ]
         else:
-            statements = [s for s in pages[name]["prover"]["statements"] if s["decl"].endswith(".correctness")]
-            if len(statements) != 1:
-                raise ValueError(f"{name}: expected one signer correctness theorem")
+            spec = specs[name]
+            statements = [dict(repo=spec["repo"], commit=spec["commit"], **entry)
+                          for entry in spec["theorems"]]
         pages[name]["protocol"] = {"statements": statements}
     return pages

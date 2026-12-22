@@ -1,5 +1,5 @@
 {
-  "description": "The proof covers the 11,918-byte Solidity runtime at 27c690a4. It does not cover the 10,490-byte Geas runtime at this site's scheme revision, d06a1ad1. The two contracts use different calling conventions. The proof names no deployed address.",
+  "description": "The proof covers the 11,918-byte Solidity runtime at 27c690a4. It does not cover the 10,490-byte Geas runtime at the release revision, d06a1ad1. The two contracts use different calling conventions. The proof names no deployed address.",
   "steps": [
     {
       "label": "Compiled runtime",
@@ -86,11 +86,11 @@
       ]
     },
     {
-      "label": "Same specification at the site pin",
+      "label": "Same specification at the release pin",
       "from": "Spec.verify over Keccak-f[1600] (lean-sphincs 27c690a)",
-      "to": "Spec.verify at the site pin (lean-sphincs d06a1ad)",
+      "to": "Spec.verify at the release pin (lean-sphincs d06a1ad)",
       "status": "checked",
-      "what": "The verifier specification the proof imports is the one this site cites.",
+      "what": "The verifier specification the proof imports matches the release revision.",
       "evidence": "27c690a is an ancestor of d06a1ad. git diff 27c690a d06a1ad -- formal/Scheme is empty, so Spec.verify and Keccak.keccakF1600 are unchanged. The proof was not rebuilt against d06a1ad. Between the two pins, Model/RandomPermutationModel.lean dropped QueryCostAtMost, a definition outside the Scheme files.",
       "close": "Bump the leansphincs pin of lean-sphincs-fv to d06a1ad and rebuild.",
       "refs": [
@@ -100,7 +100,7 @@
     },
     {
       "label": "Security in the model",
-      "from": "Spec.verify at the site pin (lean-sphincs d06a1ad)",
+      "from": "Spec.verify at the release pin (lean-sphincs d06a1ad)",
       "to": "SUF-CMA theorems (random permutation model)",
       "status": "trusted",
       "what": "The unforgeability theorems concern Spec.scheme with π a uniform random permutation. The contract runs Spec.verify with π = Keccak-f[1600].",
@@ -128,7 +128,7 @@
       "from": "Geas verifier (lean-sphincs d06a1ad)",
       "to": "LeanSphincsFv.answers",
       "status": "gap",
-      "what": "At this site's lean-sphincs pin, the EVM verifier is no longer the proved Solidity runtime. Commit 99e1585 (#120) replaced it with Geas assembly, and no theorem covers that code.",
+      "what": "At d06a1ad, the EVM verifier is no longer the proved Solidity runtime. Commit 99e1585 (#120) replaced it with Geas assembly, and no theorem covers that code.",
       "evidence": "At d06a1ad, evm/asm/main.eas assembles with geas v0.3.3 into evm/bytecode/leansphincs.hex: 10,490 bytes with RUNTIME_CODEHASH 0x67fd38eb513a4ceca9d5467a2efebe51834b4bbb4feb7abecb17a418be32f170. Its ABI is verify(bytes,bytes,bytes), selector 0xde8f50a1. It requires canonical offsets (0x60, 0xc0, 0x120) and zero ABI padding, and returns false for wrong lengths. evm/src/LeanSphincs.sol is now a codehash-check library, not the verifier. lean-sphincs-fv has no commit after 0fd3842, which proves the 11,918-byte solc runtime with selector 0xf2fd7e98 at 27c690a. Foundry tests check the Geas runtime against vectors, and no proof covers it.",
       "close": "Prove the Geas runtime of d06a1ad against Spec.verify (or later), or deploy the proved 11,918-byte runtime instead.",
       "refs": [
@@ -151,6 +151,6 @@
     {"repo": "ethereum/EthLib", "commit": "9628260d5355f7ab5cee0583c1923646150d0fc1", "path": "EthLib/Execution/Proofs/Blocks/SystemCall/Contract.lean", "decl": "EthLib.Execution.Blocks.SystemContract.Answer",
      "gloss": "The postcondition: the state reads as the initial state, and the frame either returns the 32 bytes of a word without error or reverts with empty output."},
     {"repo": "ethereum/lean-sphincs", "commit": "d06a1ad1e1173ff2a8fcdcfd7233e633ab85423f", "path": "formal/Scheme/Spec.lean", "decl": "leanSphincs.Spec.verify",
-     "gloss": "The Lean verifier that accepts specifies. It is unchanged between 27c690a, the pin of lean-sphincs-fv, and d06a1ad, the pin of this site."}
+     "gloss": "The Lean verifier that accepts specifies. It is unchanged between 27c690a, the pin of lean-sphincs-fv, and d06a1ad, the release pin."}
   ]
 }

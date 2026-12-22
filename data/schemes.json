@@ -1,7 +1,15 @@
 {
   "sphincs": {
     "repo": "ethereum/lean-sphincs",
-    "commit": "d06a1ad1e1173ff2a8fcdcfd7233e633ab85423f",
+    "commit": "395169fc92c7c378aa7f39ef9c06af38a2ace67c",
+    "theorems": [
+      {"path": "formal/Statements/Correctness.lean", "decl": "leanSphincs.correctness",
+       "gloss": "For either signing profile, the correctness failure bound is q² / 2^436 in the random-permutation model."},
+      {"path": "formal/Statements/Security.lean", "decl": "leanSphincs.unforgeabilityStandardUsers",
+       "gloss": "For one standard key and up to 130,687 signatures, the strong unforgeability bound uses 159 bits and counts direct and verifier queries."},
+      {"path": "formal/Statements/Security.lean", "decl": "leanSphincs.unforgeabilityAutomatedUsers",
+       "gloss": "For one automated key and up to 33,981,680 signatures, the strong unforgeability bound uses 159 bits and counts direct and verifier queries."}
+    ],
     "sections": [
       {"title": "Message digest", "path": "evm/sphincs.py", "match": "def digest(R, P, root, m):",
        "formal": "formal/Scheme/Spec.lean", "decl": "leanSphincs.Spec.digest",
@@ -22,18 +30,26 @@
   },
   "xmss": {
     "repo": "ethereum/lean-xmss",
-    "commit": "627950c605b243fa4abbf5942ec8037e30951586",
+    "commit": "d0c79c5754a7117acbc98ad2caaa39957729e5d0",
+    "theorems": [
+      {"path": "formal/Statements/Correctness.lean", "decl": "leanXMSS.correctness",
+       "gloss": "For each pruning height b from 0 to 32, the correctness failure bound is (q + 2^41)² / 2^508 in the random-permutation model."},
+      {"path": "formal/Statements/Security.lean", "decl": "leanXMSS.unforgeability",
+       "gloss": "For one key at any pruning height, the strong unforgeability bound uses 159 bits and counts direct and verifier queries."},
+      {"path": "formal/Statements/Security.lean", "decl": "leanXMSS.unforgeabilityMultiUser",
+       "gloss": "For up to 2^40 users, the strong unforgeability bound uses 158 bits and counts direct, signing and verifier queries."}
+    ],
     "sections": [
       {"title": "Key derivation", "path": "evm/xmss.py", "match": "def keys(S, first=0, last=2**H - 1):",
        "also": "def keygen_range(S, first, last):",
        "formal": "formal/Scheme/Spec.lean", "decl": "leanXMSS.Spec.keygen",
-       "summary": "P and the randomizer's secret come from one SHAKE256 call that binds the first and last leaf index. Over every leaf index (0 to 2^32 - 1) this is the derivation in Lean's keygen, which then hashes all 2^32 one-time keys into the root. The Python keygen_range builds a pruned key over a smaller range; that is outside the specification."},
+       "summary": "The Lean specification covers keys for leaves 0 through 2^b − 1, with b from 0 to 32. Python also accepts other ranges. The SHAKE256 input binds the range. Each key requires a fresh seed."},
       {"title": "WOTS+C digits", "path": "evm/xmss.py", "match": "def digits(P, root, e, m, R):",
        "formal": "formal/Scheme/Spec.lean", "decl": "leanXMSS.Spec.digits",
        "summary": "Keccak-256 hashes the randomizer, public key, context frame, message and four-byte leaf index. Python and Lean split the first 20 bytes into 80 two-bit digits, most significant first in each byte."},
       {"title": "Signing at a leaf", "path": "evm/xmss.py", "match": "def sign(sk, e, m):",
        "formal": "formal/Scheme/Spec.lean", "decl": "leanXMSS.Spec.sign",
-       "summary": "The signer tries R0 + c modulo 2^160, starting at c = 0. It takes the first value whose digits sum to 160 and stops after at most 2^32 tries. The signature contains the four-byte leaf index, R, chain values and a 32-node path. Lean rebuilds the path below level 10. Python uses stored levels and substitutes surrogates outside the selected range."},
+       "summary": "The signer tries R0 + c modulo 2^160, starting at c = 0. It takes the first value whose digits sum to 160 and stops after at most 2^32 tries. The signature contains the four-byte leaf index, R, chain values and a 32-node path. Lean rebuilds the path below the cached levels. Python uses stored levels and substitutes surrogates outside the selected range."},
       {"title": "One-time public key from a signature", "path": "evm/xmss.py", "match": "def wots_pk_from_sig(P, root, e, m, R, values):",
        "formal": "formal/Scheme/Spec.lean", "decl": "leanXMSS.Spec.wotsPkFromSig",
        "summary": "The verifier rejects digits whose sum is not 160. Otherwise it finishes every chain from its digit up to position W - 1 and hashes the chain ends into the leaf."},

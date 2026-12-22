@@ -1,5 +1,5 @@
 {
-  "description": "The proof covers the 757-byte Geas runtime at 2ec7315e. It does not cover the 908-byte runtime at this site's scheme revision, 627950c6. The Lean scheme stayed the same, but the calling convention changed. The proof names no deployed address.",
+  "description": "The proof covers the 757-byte Geas runtime at 2ec7315e. It does not cover the 908-byte runtime at the release revision, 627950c6. The Lean scheme stayed the same, but the calling convention changed. The proof names no deployed address.",
   "steps": [
     {
       "from": "main.eas at 2ec7315e",
@@ -84,7 +84,7 @@
       "to": "Spec.verify at 627950c6",
       "label": "Scheme pin",
       "status": "checked",
-      "what": "The proof imports formal/ of lean-xmss at 2ec7315e. The site pins lean-xmss at 627950c6, its child commit.",
+      "what": "The proof imports formal/ of lean-xmss at 2ec7315e. The release pins lean-xmss at 627950c6, its child commit.",
       "evidence": "The GitHub comparison 2ec7315e...627950c6 shows one commit, PR #62, and 21 changed files. None is under formal/, so Scheme/Spec.lean and Scheme/Keccak.lean are identical at the two commits.",
       "refs": [
         {"repo": "tcoratger/lean-xmss-fv", "commit": "d63f5274d8632d51519e46aacf826fbcbd3ba8b7", "path": "lake-manifest.json"},
@@ -109,7 +109,7 @@
       "to": "Runtime at 627950c6 (908 B)",
       "label": "Upstream assembly",
       "status": "checked",
-      "what": "At the site's pin, geas v0.3.3 assembles a rewritten main.eas into a 908-byte runtime that targets Shanghai.",
+      "what": "At 627950c6, geas v0.3.3 assembles a rewritten main.eas into a 908-byte runtime that targets Shanghai.",
       "evidence": "evm/Makefile check reassembles main.eas and ctor.eas and compares them with the committed hex. make test then runs the Foundry suite of vectors, bit flips and ABI edge cases. The EVM and Python job passed at 627950c6. The runtime has SHA-256 82fc233ceb6da9c110e8ca99eb4f678e29282aeac05d02bc92e4600d020abcff and Keccak-256 34334d08c800f1af261fec61ad580792487f1113de46147bb9c4587a167972ac. Tests are the only evidence for these bytes.",
       "refs": [
         {"repo": "ethereum/lean-xmss", "commit": "627950c605b243fa4abbf5942ec8037e30951586", "path": "evm/Makefile"},
@@ -122,7 +122,7 @@
       "to": "Proved runtime (757 B)",
       "label": "Version difference",
       "status": "gap",
-      "what": "The runtime at the site's pin is not the proved runtime, so the theorem does not cover it.",
+      "what": "The runtime at 627950c6 is not the proved runtime, so the theorem does not cover it.",
       "evidence": "PR #62 changes the ABI to verify(bytes pk, bytes message, bytes sig), selector 0xde8f50a1. The new code requires the canonical offsets 0x60, 0xc0 and 0x120. It returns false for valid-ABI lengths other than 40, 40 and 2,264. It reverts on dirty padding only for those lengths. The proved code takes verify(bytes20,bytes20,bytes32,bytes8,bytes), with selector 0xfa09dd53 and offset 0xa0. The two runtimes differ in size (908 and 757 bytes), in hash and in RUNTIME_CODEHASH in evm/src/LeanXmss.sol (0x34334d08… and 0x49146061…). PR #62 also removes gas.json, gen.py and LeanXmssDeployer.sol.",
       "close": "Retarget lean-xmss-fv to 627950c6, re-proving decode, the dispatcher and the gas bound for the new ABI. Until then, rely only on the runtime with Keccak-256 0x49146061….",
       "refs": [
@@ -138,7 +138,7 @@
       "label": "Deployment",
       "status": "trusted",
       "what": "The theorem starts from byte zero of CODE, not from a deployment transaction or an address. The constructor ctor.eas (767-byte initcode at 2ec7315e) and the CREATE2 deployer are not proved. Neither repository names a deployed address.",
-      "evidence": "At 2ec7315e, LeanXmss.requireValidVerifier compares extcodehash with RUNTIME_CODEHASH 0x49146061ac8e9d1a6e6cf6e3445ab79990103d4149b1f2497d60da94f2e74fd8, the Keccak-256 of the proved runtime. At 627950c6 the same helper pins 0x34334d08…, the unproved runtime, so a consumer that uses the helper at the site's pin accepts only code that the theorem does not cover. This guide does not check a live chain.",
+      "evidence": "At 2ec7315e, LeanXmss.requireValidVerifier compares extcodehash with RUNTIME_CODEHASH 0x49146061ac8e9d1a6e6cf6e3445ab79990103d4149b1f2497d60da94f2e74fd8, the Keccak-256 of the proved runtime. At 627950c6 the same helper pins 0x34334d08…, the unproved runtime, so a consumer that uses that revision accepts only code that the theorem does not cover. This guide does not check a live chain.",
       "close": "Before relying on a deployed verifier, check that its extcodehash equals 0x49146061ac8e9d1a6e6cf6e3445ab79990103d4149b1f2497d60da94f2e74fd8.",
       "refs": [
         {"repo": "ethereum/lean-xmss", "commit": "2ec7315e0908a743d2e10a41cd6b36ce53c3d91d", "path": "evm/src/LeanXmss.sol"},
