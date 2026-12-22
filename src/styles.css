@@ -94,6 +94,31 @@ code { font: .89em/1.4 var(--mono); letter-spacing: 0; }
 .directory h1 { font-size: clamp(3rem,5.4vw,4.6rem); }
 .directory header p { margin-top: 14px; font-size: 1.1rem; }
 .directory section + section { margin-top: 50px; }
+.timeline { font-size: .84rem; color: var(--soft); }
+.timeline ol { display: grid; grid-template-columns: 1fr 1.2fr 1.7fr 1fr; list-style: none; padding: 0; margin: 24px 0; }
+.timeline li { position: relative; padding: 0 20px 0 0; }
+.timeline li:last-child { padding: 0; }
+.timeline li:not(:last-child)::after { content: ''; position: absolute; left: 0; right: 0; top: 2.35em; border-top: 2px dashed #969b9a; }
+.timeline .fork-date { line-height: 1.4; margin-bottom: 2em; font-variant-numeric: tabular-nums; }
+.fork-date::after { content: ''; position: absolute; z-index: 1; top: calc(2.35em - 5px); left: 0; width: 12px; height: 12px; border-radius: 50%; background: #969b9a; }
+.landed .fork-date::after { background: var(--teal); }
+.timeline h3 { margin-bottom: 4px; font-size: 1.18rem; }
+.timeline h3 a { color: var(--soft); }
+.landed h3 a, .landed .fork-date { color: var(--teal); }
+.timeline strong { display: block; font-weight: 560; color: var(--ink); }
+.timeline li strong { margin: 10px 0 2px; }
+.fork-target { display: flex; gap: 10px; }
+.fork-target > a { flex: none; color: var(--soft); }
+.fork-target span a + a::before { content: ' · '; color: var(--soft); }
+.later { display: flex; flex-wrap: wrap; gap: 6px 28px; padding: 12px 0; border-block: 1px solid var(--line); }
+@media (max-width: 1000px) {
+  .timeline ol, .later { display: grid; grid-template-columns: 1fr; }
+  .timeline li, .timeline li:last-child { padding: 0 0 20px 26px; }
+  .timeline li:last-child { padding-bottom: 0; }
+  .timeline li:not(:last-child)::after { inset: 8px auto -8px 5px; border-top: none; border-left: 2px dashed #969b9a; }
+  .timeline .fork-date { margin-bottom: 2px; }
+  .fork-date::after { top: 3px; }
+}
 .directory h2 { margin-bottom: 13px; font-size: 2.2rem; }
 .overview-heading, .key { display: flex; align-items: center; flex-wrap: wrap; }
 .overview-heading { justify-content: space-between; gap: 10px; margin-bottom: 14px; }

@@ -1,4 +1,5 @@
 import {useRef, useState} from 'react';
+import roadmap from '../data/forks.json';
 import {GH, LEANVM, gen, site, source} from './lib.js';
 
 export const names = {sphincs: 'leanSPHINCS', xmss: 'leanXMSS', vm: 'leanVM'};
@@ -58,10 +59,42 @@ export function GlobalNav() {
   </div></nav>;
 }
 
+const forkcast = 'https://forkcast.org/';
+const formatDate = new Intl.DateTimeFormat('en-GB', {day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC'});
+function dateLabel(date) {
+  return date.length === 4 ? date : formatDate.format(new Date(date));
+}
+
+function Targets({items}) {
+  return items.map(({eip, links}) => <div className="fork-target" key={eip}>
+    <a href={`${forkcast}eips/${eip}/`}>EIP-{eip}</a>
+    <span>{links.map(([path, label]) => <a key={path} href={`#/${path}`}>{label}</a>)}</span>
+  </div>);
+}
+
+function Timeline() {
+  return <section className="timeline" aria-label="Mainnet forks in sequence">
+    <div className="overview-heading">
+      <h2>Mainnet forks</h2>
+      <span><a href={`${forkcast}pqai/`}>Forkcast PQAI</a> · Reviewed {dateLabel(roadmap.reviewed)}</span>
+    </div>
+    <ol>{roadmap.forks.map(({name, source, date, landed, scenario, targets, note}) =>
+      <li key={name} className={landed ? 'landed' : ''}>
+        <div className="fork-date">{landed ? 'Live' : date ? 'Projected' : 'Unscheduled'}{date && <> · <time dateTime={date}>{dateLabel(date)}</time></>}</div>
+        <h3><a href={forkcast + source}>{name}</a></h3>
+        {scenario && <a href={`${forkcast}schedule/`}>Planning scenario: {dateLabel(scenario)}</a>}
+        {note}
+        {targets && <><strong>Verify before activation</strong><Targets items={targets}/></>}
+      </li>)}</ol>
+    <div className="later"><strong>No fork assigned</strong><Targets items={roadmap.unassigned}/></div>
+  </section>;
+}
+
 export function Directory() {
   return <div className="wrap directory">
     <header><h1>Verified <em>Ethereum</em></h1>
       <p>Tracking formal verification of Ethereum protocols, their verified implementations, and the integration of these into client software</p></header>
+    <Timeline/>
     <section className="overview">
       <div className="overview-heading">
         <h2>Components</h2>
