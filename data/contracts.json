@@ -1,0 +1,36 @@
+{
+  "registration": {
+    "name": "leanXMSS Registration Contracts",
+    "status": "Protocol dependency · EIP-8483",
+    "milestone": "Before registrations open. The EF discusses deployment before Hegotá; it gives no confirmed date.",
+    "milestoneSource": "https://pq.ethereum.org/plan/#path-prereg",
+    "entries": [
+      {"label": "Specification", "text": "The validator and builder contracts call a shared leanXMSS verifier to check proof of possession.", "link": ["EIP-8483", "https://eips.ethereum.org/EIPS/eip-8483#leanxmss-verifier-contract"]},
+      {"label": "Implementation and tests", "text": "The devnet revision includes both registration contracts, the shared verifier bytecode, and Foundry tests.", "link": ["sys-asm 38c6ece", "https://github.com/ethereum/sys-asm/tree/38c6ece09e"], "extra": ["Registration test suite", "https://github.com/ethereum/sys-asm/blob/38c6ece09e/test/PQRegistration.t.sol"]},
+      {"label": "Audit", "text": "ACDC #194 discussed audits of the registration contract. This does not establish completion.", "link": ["Call transcript", "https://github.com/ethereum/pm/blob/master/.github/ACDbot/artifacts/acdc/2026-12-22_194/transcript_corrected.vtt#L681-L697"]},
+      {"label": "Formal verification", "text": "No public proof or commitment found for the deployment bytecode. The existing verifier proof covers earlier bytes, not the shared verifier in this devnet revision or either registration contract.", "link": ["leanXMSS verifier proof scope", "#/xmss/contract"]}
+    ]
+  },
+  "wallet": {
+    "name": "leanSPHINCS Wallet Contracts",
+    "status": "Recommended before adoption · Not a fork requirement",
+    "milestone": "Before production wallet rollout. Native leanSPHINCS verification in Frames does not depend on the standalone verifier contract.",
+    "milestoneSource": "https://eips.ethereum.org/EIPS/eip-8141",
+    "entries": [
+      {"label": "Wallet implementation", "text": "LeanAccount is experimental. Its ERC-4337 path uses the standalone leanSPHINCS EVM verifier.", "link": ["LeanAccount db574ac", "https://github.com/kassandraoftroy/lean-account/tree/db574ac6c8a4b9efa7c4276db3c872347cff4488"]},
+      {"label": "Audit", "text": "The leanSPHINCS audit scope includes the Geas verifier. It does not establish an audit of LeanAccount.", "link": ["Verifier audit scope", "https://github.com/ethereum/lean-sphincs/blob/f563f22fd4c0b08921627a74915a1b9e7422285d/audit/audit-scope.md"]},
+      {"label": "Formal verification", "text": "The existing proof covers earlier Solidity runtime bytecode, not the Geas verifier or the wallet.", "link": ["leanSPHINCS verifier proof scope", "#/sphincs/contract"]}
+    ]
+  },
+  "deposit": {
+    "name": "Post-Quantum Deposit and Registry Contracts",
+    "status": "Watchlist · No confirmed fork assignment",
+    "milestone": "The deposit contract came up for Izar. The key registry is a separate draft.",
+    "milestoneSource": "https://pq.ethereum.org/plan/#path-pqai-l1-orbit",
+    "entries": [
+      {"label": "Deposit contract", "text": "The draft specifies how execution-layer deposits register post-quantum validators.", "link": ["EIP-8394", "https://forkcast.org/eips/8394/"], "extra": ["Solidity reference", "https://github.com/ethereum/EIPs/pull/12235/files"]},
+      {"label": "Key registry", "text": "The draft sys-asm implementation is separate from the deposit contract.", "link": ["sys-asm #65", "https://github.com/ethereum/sys-asm/pull/65"]},
+      {"label": "Formal verification", "text": "No public formal verification commitment found for either draft."}
+    ]
+  }
+}

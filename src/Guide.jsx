@@ -1,9 +1,11 @@
 import {useRef, useState} from 'react';
 import roadmap from '../data/forks.json';
+import contracts from '../data/contracts.json';
 import assurance from '../data/assurance.json';
 import {GH, LEANVM, gen, site, source} from './lib.js';
 
 export const names = {sphincs: 'leanSPHINCS', xmss: 'leanXMSS', vm: 'leanVM'};
+export {contracts};
 const labels = {protocol: 'Protocol', prover: 'Prover', verifier: 'Verifier', contract: 'Smart Contract', guest: 'Guest Program'};
 
 function Revision({pin}) {
@@ -18,11 +20,14 @@ export function Update() {
 }
 
 const directory = {
-  Components: Object.entries(names).map(([key, name]) => ({
+  Components: [...Object.entries(names).map(([key, name]) => ({
     name, links: ['protocol', 'prover', 'verifier', key === 'vm' ? 'guest' : 'contract']
       .map(role => ({label: labels[role], href: `#/${key}/${role}`,
         evidence: site.overview[key === 'vm' ? 'vm' : 'signatures'][role]})),
-  })),
+  })), {
+    name: 'Smart Contracts', links: Object.entries(contracts).map(([id, contract]) =>
+      ({label: contract.name, href: `#/contracts/${id}`})),
+  }],
   Artifacts: [...['Consensus', 'Execution'].map(layer => ({
     name: layer, links: Object.entries(gen.clients).filter(([, client]) => client.layer === layer)
       .map(([id, client]) => ({label: client.name, href: `#/artifacts/${id}`})),
@@ -39,7 +44,7 @@ function Links({section, overview = false}) {
     <div className="index-row" key={name}>
       <h3>{name}</h3>
       <div className="index-links">{links.map(({href, label, evidence}) => {
-        if (!overview) return <a key={href} href={href}>{label}</a>;
+        if (!overview || !evidence) return <a key={href} href={href}>{label}</a>;
         const [level, scope] = evidence;
         return <a className="milestone" data-level={level} key={href} href={href}
           aria-label={`${label}: ${levels[level]}, ${scope}`}>
@@ -79,7 +84,7 @@ function ForkItems({items}) {
 
 function Timeline() {
   return <section className="timeline" aria-label="Mainnet forks in sequence">
-    <ol>{roadmap.forks.map(({name, source, date, landed, window, changes, targets, proposals, note}) =>
+    <ol>{roadmap.forks.map(({name, source, date, landed, window, changes, targets, dependencies, recommendations, proposals, note}) =>
       <li key={name} className={landed ? 'landed' : ''}>
         <div className="fork-date">{date ? <>
           {landed ? 'Live' : 'Target'} · <time dateTime={date}>{formatDate.format(new Date(date))}</time>
@@ -88,7 +93,9 @@ function Timeline() {
         {note}
         {changes && <ForkItems items={changes}/>}
         {targets && <><strong>Verification targets</strong><ForkItems items={targets}/></>}
-        {proposals && <><strong>Proposal</strong><ForkItems items={proposals}/></>}
+        {dependencies && <><strong>Protocol dependency</strong><ForkItems items={dependencies}/></>}
+        {recommendations && <><strong>Recommended before wallet rollout</strong><ForkItems items={recommendations}/></>}
+        {proposals && <><strong>Watchlist · not scheduled</strong><ForkItems items={proposals}/></>}
       </li>)}</ol>
   </section>;
 }
@@ -108,6 +115,23 @@ export function Directory() {
     </section>
     <section><h2>Artifacts</h2><Links section="Artifacts"/></section>
   </div>;
+}
+
+export function ContractEvidence({id}) {
+  const {name, status, milestone, milestoneSource, entries} = contracts[id];
+  return <article className="wrap contract-evidence">
+    <header className="document">
+      <p className="eyebrow">{status}</p>
+      <h1>{name}</h1>
+      <p className="lede">{milestone} <a href={milestoneSource}>Source</a></p>
+    </header>
+    <dl>{entries.map(({label, text, link, extra}) => <div key={label}>
+      <dt>{label}</dt>
+      <dd>{text}{link && <div className="pins">
+        <a href={link[1]}>{link[0]}</a>{extra && <a href={extra[1]}>{extra[0]}</a>}
+      </div>}</dd>
+    </div>)}</dl>
+  </article>;
 }
 
 function Assurance({scheme, role}) {

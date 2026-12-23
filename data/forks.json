@@ -5,8 +5,13 @@
     ]},
     {"name": "Hegotá", "source": "upgrade/hegota/", "window": {"label": "Q1 2027 discussed", "source": "calls/acdc/194/"},
       "targets": [
-        {"eip": 8141, "label": "Frame transactions use native leanSPHINCS verification.", "links": [["sphincs/prover", "leanSPHINCS signer"], ["sphincs/verifier", "leanSPHINCS native verifier"]]},
-        {"eip": 8483, "label": "Deploy the registration contracts and shared verifier before registrations open.", "links": [["https://github.com/ethereum/sys-asm/tree/38c6ece09e", "leanXMSS registration contracts (validator and builder)"], ["xmss/contract", "leanXMSS verifier contract"]]}
+        {"eip": 8141, "label": "Frame transactions use native leanSPHINCS verification.", "links": [["sphincs/prover", "leanSPHINCS signer"], ["sphincs/verifier", "leanSPHINCS native verifier"]]}
+      ],
+      "dependencies": [
+        {"eip": 8483, "label": "Before registrations open, potentially before Hegotá.", "links": [["contracts/registration", "leanXMSS registration contracts and shared verifier"]]}
+      ],
+      "recommendations": [
+        {"links": [["contracts/wallet", "leanSPHINCS wallet contracts"]]}
       ]},
     {"name": "Izar (I*)", "source": "calls/acdc/194/", "window": {"label": "April–May 2027 discussed", "source": "calls/acdc/194/"},
       "note": "PQ Orbit verifies signatures directly, without leanVM aggregation. A registration cutoff precedes activation.",
@@ -14,7 +19,7 @@
         {"eip": 8558, "links": [["xmss/prover", "leanXMSS signer"], ["xmss/verifier", "leanXMSS consensus verifier"]]}
       ],
       "proposals": [
-        {"eip": 8394, "label": "Post-quantum deposit contract discussed for Izar. No fork assignment."}
+        {"eip": 8394, "links": [["contracts/deposit", "Post-quantum deposit contract and key registry"]]}
       ]},
     {"name": "J*", "source": "https://pq.ethereum.org/plan/#path-pqai-full-orbit",
       "window": {"label": "Planning scenario", "source": "https://github.com/ethereum/pm/blob/master/.github/ACDbot/artifacts/acdc/2026-12-22_194/chat.txt#L657-L660"},
