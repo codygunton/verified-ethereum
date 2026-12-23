@@ -16,7 +16,7 @@
       "proposals": [
         {"eip": 8394, "label": "Post-quantum deposit contract discussed for Izar. No fork assignment."}
       ]},
-    {"name": "J* / later fork", "source": "https://pq.ethereum.org/plan/#path-pqai-full-orbit",
+    {"name": "J*", "source": "https://pq.ethereum.org/plan/#path-pqai-full-orbit",
       "window": {"label": "Planning scenario", "source": "https://github.com/ethereum/pm/blob/master/.github/ACDbot/artifacts/acdc/2026-12-22_194/chat.txt#L657-L660"},
       "note": "Target: leanVM aggregation for full attestation. No fork assignment or activation date.",
       "targets": [
