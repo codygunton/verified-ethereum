@@ -65,26 +65,25 @@ export function GlobalNav() {
 
 const forkcast = 'https://forkcast.org/';
 const formatDate = new Intl.DateTimeFormat('en-GB', {day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC'});
-function dateLabel(date) {
-  return date.length === 4 ? date : formatDate.format(new Date(date));
-}
 
-function Targets({items}) {
-  return items.map(({eip, links}) => <div className="fork-target" key={eip}>
+function ForkItems({items}) {
+  return items.map(({eip, links, label}) => <div className="fork-target" key={eip}>
     <a href={`${forkcast}eips/${eip}/`}>EIP-{eip}</a>
-    <span>{links.map(([path, label]) => <a key={path} href={`#/${path}`}>{label}</a>)}</span>
+    <span>{links ? links.map(([path, text]) => <a key={path} href={`#/${path}`}>{text}</a>) : label}</span>
   </div>);
 }
 
 function Timeline() {
   return <section className="timeline" aria-label="Mainnet forks in sequence">
-    <ol>{roadmap.forks.map(({name, source, date, landed, scenario, targets, note}) =>
+    <ol>{roadmap.forks.map(({name, source, date, landed, window, changes, targets, note}) =>
       <li key={name} className={landed ? 'landed' : ''}>
-        <div className="fork-date">{landed ? 'Live' : date ? 'Projected' : 'Unscheduled'}{date && <> · <time dateTime={date}>{dateLabel(date)}</time></>}</div>
+        <div className="fork-date">{date ? <>
+          {landed ? 'Live' : 'Target'} · <time dateTime={date}>{formatDate.format(new Date(date))}</time>
+        </> : window ? <a href={forkcast + window.source}>{window.label}</a> : 'No mainnet date'}</div>
         <h3><a href={forkcast + source}>{name}</a></h3>
-        {scenario && <a href={`${forkcast}schedule/`}>Planning scenario: {dateLabel(scenario)}</a>}
         {note}
-        {targets && <><strong>Verify before activation</strong><Targets items={targets}/></>}
+        {changes && <ForkItems items={changes}/>}
+        {targets && <><strong>Verify before activation</strong><ForkItems items={targets}/></>}
       </li>)}</ol>
   </section>;
 }

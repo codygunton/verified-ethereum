@@ -1,12 +1,18 @@
 {
-  "reviewed": "2026-12-22",
   "forks": [
-    {"name": "Fusaka", "source": "upgrade/fusaka/", "date": "2025-12-03", "landed": true, "note": "PeerDAS activated on mainnet."},
-    {"name": "Glamsterdam", "source": "upgrade/glamsterdam/", "date": "2027-01-26", "note": "No post-quantum component on this page targets this fork."},
-    {"name": "Hegotá", "source": "upgrade/hegota/", "date": "2027", "scenario": "2027-06-16", "targets": [
-      {"eip": 8141, "links": [["sphincs/prover", "leanSPHINCS signer"], ["sphincs/verifier", "verifier"]]},
-      {"eip": 8483, "links": [["xmss/contract", "leanXMSS registration verifier"]]}
+    {"name": "Glamsterdam", "source": "upgrade/glamsterdam/", "date": "2027-01-26", "changes": [
+      {"eip": 8560, "label": "Temporarily disable attester slashings. No new signature scheme."}
     ]},
-    {"name": "Izar (I*)", "source": "calls/acdc/193/", "note": "Scope undecided."}
+    {"name": "Hegotá", "source": "upgrade/hegota/", "window": {"label": "Q1 2027 discussed", "source": "calls/acdc/194/"},
+      "note": "Frame transactions and post-quantum key registration. No mainnet date set.",
+      "targets": [
+        {"eip": 8141, "links": [["sphincs/prover", "leanSPHINCS signer"], ["sphincs/verifier", "verifier"]]},
+        {"eip": 8483, "links": [["xmss/contract", "leanXMSS registration verifier"]]}
+      ]},
+    {"name": "Izar (I*)", "source": "calls/acdc/194/", "window": {"label": "April–May 2027 discussed", "source": "calls/acdc/194/"},
+      "note": "PQ Orbit verifies signatures directly, without leanVM aggregation. A registration cutoff precedes activation.",
+      "targets": [
+        {"eip": 8558, "links": [["xmss/prover", "leanXMSS signer"], ["xmss/verifier", "consensus verifier"]]}
+      ]}
   ]
 }

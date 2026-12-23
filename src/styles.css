@@ -95,11 +95,12 @@ code { font: .89em/1.4 var(--mono); letter-spacing: 0; }
 .directory header p { margin-top: 14px; font-size: 1.1rem; }
 .directory section + section { margin-top: 50px; }
 .timeline { font-size: .84rem; color: var(--soft); }
-.timeline ol { display: grid; grid-template-columns: 1fr 1.2fr 1.7fr 1fr; list-style: none; padding: 0; margin: 24px 0; }
+.timeline ol { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); list-style: none; padding: 0; margin: 24px 0; }
 .timeline li { position: relative; padding: 0 20px 0 0; }
 .timeline li:last-child { padding: 0; }
 .timeline li:not(:last-child)::after { content: ''; position: absolute; left: 0; right: 0; top: 2.35em; border-top: 2px dashed #969b9a; }
 .timeline .fork-date { line-height: 1.4; margin-bottom: 2em; font-variant-numeric: tabular-nums; }
+.fork-date a { color: inherit; text-decoration: underline; text-underline-offset: .2em; }
 .fork-date::after { content: ''; position: absolute; z-index: 1; top: calc(2.35em - 5px); left: 0; width: 12px; height: 12px; border-radius: 50%; background: #969b9a; }
 .landed .fork-date::after { background: var(--teal); }
 .timeline h3 { margin-bottom: 4px; font-size: 1.18rem; }
