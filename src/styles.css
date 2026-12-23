@@ -95,7 +95,7 @@ code { font: .89em/1.4 var(--mono); letter-spacing: 0; }
 .directory header p { margin-top: 14px; font-size: 1.1rem; }
 .directory section + section { margin-top: 50px; }
 .timeline { font-size: .84rem; color: var(--soft); }
-.timeline ol { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); list-style: none; padding: 0; margin: 24px 0; }
+.timeline ol { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; list-style: none; padding: 0; margin: 24px 0; }
 .timeline li { position: relative; padding: 0 20px 0 0; }
 .timeline li:last-child { padding: 0; }
 .timeline li:not(:last-child)::after { content: ''; position: absolute; left: 0; right: 0; top: 2.35em; border-top: 2px dashed #969b9a; }
@@ -109,10 +109,11 @@ code { font: .89em/1.4 var(--mono); letter-spacing: 0; }
 .timeline strong { display: block; font-weight: 560; color: var(--ink); }
 .timeline li strong { margin: 10px 0 2px; }
 .fork-target { display: flex; gap: 10px; }
+.fork-target + .fork-target { margin-top: 6px; }
 .fork-target > a { flex: none; color: var(--soft); }
 .fork-target span a + a::before { content: ' · '; color: var(--soft); }
 @media (max-width: 1000px) {
-  .timeline ol { grid-template-columns: 1fr; }
+  .timeline ol { grid-template-columns: 1fr; grid-auto-flow: row; }
   .timeline li, .timeline li:last-child { padding: 0 0 20px 26px; }
   .timeline li:last-child { padding-bottom: 0; }
   .timeline li:not(:last-child)::after { inset: 8px auto -8px 5px; border-top: none; border-left: 2px dashed #969b9a; }

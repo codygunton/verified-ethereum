@@ -64,26 +64,31 @@ export function GlobalNav() {
 }
 
 const forkcast = 'https://forkcast.org/';
+const forkSource = source => new URL(source, forkcast).href;
 const formatDate = new Intl.DateTimeFormat('en-GB', {day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC'});
 
 function ForkItems({items}) {
-  return items.map(({eip, links, label}) => <div className="fork-target" key={eip}>
-    <a href={`${forkcast}eips/${eip}/`}>EIP-{eip}</a>
-    <span>{links ? links.map(([path, text]) => <a key={path} href={`#/${path}`}>{text}</a>) : label}</span>
+  return items.map(({eip, links, label}) => <div className="fork-target" key={eip ?? links[0][0]}>
+    {eip && <a href={`${forkcast}eips/${eip}/`}>EIP-{eip}</a>}
+    <div>
+      {label && <div>{label}</div>}
+      {links && <span>{links.map(([path, text]) => <a key={path} href={path.startsWith('https://') ? path : `#/${path}`}>{text}</a>)}</span>}
+    </div>
   </div>);
 }
 
 function Timeline() {
   return <section className="timeline" aria-label="Mainnet forks in sequence">
-    <ol>{roadmap.forks.map(({name, source, date, landed, window, changes, targets, note}) =>
+    <ol>{roadmap.forks.map(({name, source, date, landed, window, changes, targets, proposals, note}) =>
       <li key={name} className={landed ? 'landed' : ''}>
         <div className="fork-date">{date ? <>
           {landed ? 'Live' : 'Target'} · <time dateTime={date}>{formatDate.format(new Date(date))}</time>
-        </> : window ? <a href={forkcast + window.source}>{window.label}</a> : 'No mainnet date'}</div>
-        <h3><a href={forkcast + source}>{name}</a></h3>
+        </> : window ? <a href={forkSource(window.source)}>{window.label}</a> : 'No mainnet date'}</div>
+        <h3><a href={forkSource(source)}>{name}</a></h3>
         {note}
         {changes && <ForkItems items={changes}/>}
-        {targets && <><strong>Verify before activation</strong><ForkItems items={targets}/></>}
+        {targets && <><strong>Verification targets</strong><ForkItems items={targets}/></>}
+        {proposals && <><strong>Proposal</strong><ForkItems items={proposals}/></>}
       </li>)}</ol>
   </section>;
 }
