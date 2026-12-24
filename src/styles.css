@@ -96,18 +96,16 @@ code { font: .89em/1.4 var(--mono); letter-spacing: 0; }
 .directory section + section { margin-top: 50px; }
 .timeline { font-size: .84rem; color: var(--soft); }
 .timeline ol { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; list-style: none; padding: 0; margin: 24px 0; }
-.timeline li { position: relative; padding: 0 20px 0 0; }
-.timeline li:last-child { padding: 0; }
-.timeline li:not(:last-child)::after { content: ''; position: absolute; left: 0; right: 0; top: 2.35em; border-top: 2px dashed #969b9a; }
-.timeline .fork-date { line-height: 1.4; margin-bottom: 2em; font-variant-numeric: tabular-nums; }
-.fork-date a { color: inherit; text-decoration: underline; text-underline-offset: .2em; }
-.fork-date::after { content: ''; position: absolute; z-index: 1; top: calc(2.35em - 5px); left: 0; width: 12px; height: 12px; border-radius: 50%; background: #969b9a; }
-.landed .fork-date::after { background: var(--teal); }
-.timeline h3 { margin-bottom: 4px; font-size: 1.18rem; }
+.timeline li { position: relative; padding: 16px 20px 0 0; }
+.timeline li:last-child { padding-right: 0; }
+.timeline li:not(:last-child)::after { content: ''; position: absolute; left: 0; right: 0; top: 5px; border-top: 2px dashed #969b9a; }
+.timeline li::before { content: ''; position: absolute; z-index: 1; top: 0; left: 0; width: 12px; height: 12px; border-radius: 50%; background: #969b9a; }
+.timeline li.landed::before { background: var(--teal); }
+.timeline h3 { margin-bottom: 6px; font-size: 1.18rem; }
 .timeline h3 a { color: var(--soft); }
+.timeline .fork-date { color: var(--soft); font-size: .72rem; font-weight: 450; white-space: nowrap; }
+.fork-date a { text-decoration: underline; text-underline-offset: .2em; }
 .landed h3 a, .landed .fork-date { color: var(--teal); }
-.timeline strong { display: block; font-weight: 560; color: var(--ink); }
-.timeline li strong { margin: 10px 0 2px; }
 .fork-target { display: flex; gap: 10px; }
 .fork-target + .fork-target { margin-top: 6px; }
 .fork-target > a { flex: none; color: var(--soft); }
@@ -117,8 +115,7 @@ code { font: .89em/1.4 var(--mono); letter-spacing: 0; }
   .timeline li, .timeline li:last-child { padding: 0 0 20px 26px; }
   .timeline li:last-child { padding-bottom: 0; }
   .timeline li:not(:last-child)::after { inset: 8px auto -8px 5px; border-top: none; border-left: 2px dashed #969b9a; }
-  .timeline .fork-date { margin-bottom: 2px; }
-  .fork-date::after { top: 3px; }
+  .timeline li::before { top: 6px; }
 }
 .directory h2 { margin-bottom: 13px; font-size: 2.2rem; }
 .overview-heading, .key { display: flex; align-items: center; flex-wrap: wrap; }

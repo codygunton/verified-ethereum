@@ -70,7 +70,6 @@ export function GlobalNav() {
 
 const forkcast = 'https://forkcast.org/';
 const forkSource = source => new URL(source, forkcast).href;
-const formatDate = new Intl.DateTimeFormat('en-GB', {day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC'});
 
 function ForkItems({items}) {
   return items.map(({eip, links, label}) => <div className="fork-target" key={eip ?? links[0][0]}>
@@ -84,18 +83,14 @@ function ForkItems({items}) {
 
 function Timeline() {
   return <section className="timeline" aria-label="Mainnet forks in sequence">
-    <ol>{roadmap.forks.map(({name, source, date, landed, window, changes, targets, dependencies, recommendations, proposals, note}) =>
+    <ol>{roadmap.forks.map(({name, source, target, targetSource, landed, items}) =>
       <li key={name} className={landed ? 'landed' : ''}>
-        <div className="fork-date">{date ? <>
-          {landed ? 'Live' : 'Target'} · <time dateTime={date}>{formatDate.format(new Date(date))}</time>
-        </> : window ? <a href={forkSource(window.source)}>{window.label}</a> : 'No mainnet date'}</div>
-        <h3><a href={forkSource(source)}>{name}</a></h3>
-        {note}
-        {changes && <ForkItems items={changes}/>}
-        {targets && <><strong>Verification targets</strong><ForkItems items={targets}/></>}
-        {dependencies && <><strong>Protocol dependency</strong><ForkItems items={dependencies}/></>}
-        {recommendations && <><strong>Recommended before wallet rollout</strong><ForkItems items={recommendations}/></>}
-        {proposals && <><strong>Watchlist · not scheduled</strong><ForkItems items={proposals}/></>}
+        <h3><a href={forkSource(source)}>{name}</a>{' '}
+          <small className="fork-date">
+            ({landed ? 'live' : 'target'}: {targetSource ? <a href={forkSource(targetSource)}>{target}</a> : target})
+          </small>
+        </h3>
+        <ForkItems items={items}/>
       </li>)}</ol>
   </section>;
 }
