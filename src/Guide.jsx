@@ -329,18 +329,14 @@ export function Product({id, view}) {
         const [scheme, role] = row.component.split(' ');
         const key = Object.keys(names).find(k => names[k] === scheme);
         const route = role === 'Signer' ? 'prover' : role?.toLowerCase();
-        const devnet = check && row.component === 'leanXMSS Verifier';
-        const devnetLink = devnet && <a href={`#/artifacts/${id}/xmss`}>Orbit devnet-1 progress</a>;
-        const devnetOnly = devnet && row.integrated === 'No' && row.verified === 'No';
         return <tr key={row.component}>
           <th scope="row"><span>{key && ['prover', 'verifier'].includes(route)
             ? <a href={`#/${key}/${route}`}>{row.component}</a> : row.component}</span>
-            {!devnetOnly && devnetLink && <div>{devnetLink}</div>}
+            {check && row.component === 'leanXMSS Verifier' &&
+              <a className="devnet-result" href={`#/artifacts/${id}/xmss`}>Devnet: {check.result}</a>}
           </th>
-          {devnetOnly ? <td colSpan={2}>{devnetLink}</td> : <>
-            <Status value={row.integrated} href={row.source}/>
-            <Status value={row.verified} href={row.check === row.source ? undefined : row.check}/>
-          </>}
+          <Status value={row.integrated} href={row.source}/>
+          <Status value={row.verified} href={row.check === row.source ? undefined : row.check}/>
         </tr>;
       })}</tbody>
     </table>}

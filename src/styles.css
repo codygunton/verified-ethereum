@@ -158,6 +158,7 @@ code { font: .89em/1.4 var(--mono); letter-spacing: 0; }
 .result a { text-decoration: underline; text-decoration-color: #9db0a8; text-underline-offset: 4px; }
 .result[data-value=No], .result[data-value=No] a { color: var(--soft); }
 .result[data-value=Unknown], .result[data-value=Unknown] a { color: #82541a; }
+.devnet-result { display: block; margin-top: 4px; font-size: .85em; }
 .orbit-elf { margin-top: 32px; max-width: 80ch; }
 .orbit-elf h3 { margin-top: 20px; }
 .orbit-elf details { margin-top: 12px; }
@@ -317,7 +318,6 @@ iframe { width: 100%; display: block; border: none; height: calc(100dvh - var(--
   .integration th:first-child { width: auto; }
   .integration tbody th { font-size: .87rem; }
   .integration td { padding: 15px 0 8px; }
-  .integration td[colspan="2"] { grid-column: span 2; }
   .integration thead tr { align-items: end; }
   .integration th:nth-child(2) [role=tooltip] { right: -20vw; }
   .client .tabs { font-size: .82rem; gap: 0 16px; }
