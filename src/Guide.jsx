@@ -264,8 +264,16 @@ function Status({value, href}) {
   return <td className="result" data-value={value}>{href ? <a href={href}>{value}</a> : value}</td>;
 }
 
+function devnetXmssStatuses(check) {
+  return {
+    integrated: check.usesProvedVerifier ? 'Yes' : 'No',
+    verified: check.result === 'Pass' ? 'Yes' : 'No',
+  };
+}
+
 function DevnetXmss({id, client, release, check}) {
   const row = release.rows.find(({component}) => component === 'leanXMSS Verifier');
+  const {integrated, verified} = devnetXmssStatuses(check);
   return <article className="wrap client">
     <header className="document">
       <p className="eyebrow"><a href={`#/artifacts/${id}`}>{client.name} artifacts</a></p>
@@ -282,8 +290,9 @@ function DevnetXmss({id, client, release, check}) {
         <a href={check.source}>Verifier call site at the pinned devnet revision</a>
         {check.dependency && <a href={check.dependency}>Binding version pin</a>}
       </div>
+      <p><strong>Integrated: {integrated}.</strong> {check.integration}</p>
       <h3>Published Linux x86-64 image</h3>
-      <p><strong>Post-link check: {check.result}.</strong> {check.finding}</p>
+      <p><strong>Verified integration: {verified} ({check.result}).</strong> {check.finding}</p>
       <details>
         <summary>Artifact and checker</summary>
         <p>The checker reads the final ELF with the caller check enabled. It does not show which code
@@ -322,21 +331,23 @@ export function Product({id, view}) {
     </header>
     {!client ? <p>{selected.description}</p> : <table className="integration">
       <thead><tr><th scope="col">Component</th>
-        <Definition label="Integrated">Does the client call a library function that a formal proof covers?</Definition>
-        <Definition label="Verified integration">Did the build check that the final binary contains the verified assembly?</Definition>
+        <Definition label="Integrated">Does this release or devnet revision call the binding for the proved verifier?</Definition>
+        <Definition label="Verified integration">Did a post-link check confirm the proved verifier in the published artifact?</Definition>
       </tr></thead>
       <tbody>{selected.rows.map(row => {
         const [scheme, role] = row.component.split(' ');
         const key = Object.keys(names).find(k => names[k] === scheme);
         const route = role === 'Signer' ? 'prover' : role?.toLowerCase();
+        const devnet = check && row.component === 'leanXMSS Verifier';
+        const {integrated, verified} = devnet ? devnetXmssStatuses(check) : row;
+        const evidence = devnet ? `#/artifacts/${id}/xmss` : null;
         return <tr key={row.component}>
           <th scope="row"><span>{key && ['prover', 'verifier'].includes(route)
             ? <a href={`#/${key}/${route}`}>{row.component}</a> : row.component}</span>
-            {check && row.component === 'leanXMSS Verifier' &&
-              <a className="devnet-result" href={`#/artifacts/${id}/xmss`}>Devnet: {check.result}</a>}
+            {devnet && <small className="integration-scope">Orbit devnet-1</small>}
           </th>
-          <Status value={row.integrated} href={row.source}/>
-          <Status value={row.verified} href={row.check === row.source ? undefined : row.check}/>
+          <Status value={integrated} href={evidence ?? row.source}/>
+          <Status value={verified} href={evidence ?? (row.check === row.source ? undefined : row.check)}/>
         </tr>;
       })}</tbody>
     </table>}

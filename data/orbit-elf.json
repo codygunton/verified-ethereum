@@ -6,8 +6,10 @@
   },
   "clients": {
     "grandine": {
+      "usesProvedVerifier": false,
+      "integration": "Grandine calls leanVM’s Rust XMSS verifier, not the proved assembly.",
       "result": "Not covered",
-      "finding": "Grandine uses leanVM’s Rust XMSS verifier. The checker did not find the proved assembly entry.",
+      "finding": "The checker did not find the proved assembly entry.",
       "diagnostic": "could not locate x86-64 function `xmss_verify`",
       "image": "docker.io/ethpandaops/grandine@sha256:2bd4092e68279b88bbb22904f184059cf8ed5c6cc377301ea2474cc1e060fef9",
       "path": "/usr/local/bin/grandine",
@@ -17,8 +19,10 @@
       "source": "https://github.com/grandinetech/grandine/blob/847578cf0a6f653bbf5630464bf8c25f135c1358/xmss/src/lean.rs#L61-L71"
     },
     "lighthouse": {
+      "usesProvedVerifier": false,
+      "integration": "Lighthouse calls leanVM’s Rust XMSS verifier, not the proved assembly.",
       "result": "Not covered",
-      "finding": "Lighthouse uses leanVM’s Rust XMSS verifier. The checker did not find the proved assembly entry.",
+      "finding": "The checker did not find the proved assembly entry.",
       "diagnostic": "could not locate x86-64 function `xmss_verify`",
       "image": "docker.io/ethpandaops/lighthouse@sha256:55b6722ff45d24ff86ef58cf94f7568b67686055644a9bcae32624b6db6fa84b",
       "path": "/usr/local/bin/lighthouse",
@@ -28,8 +32,10 @@
       "source": "https://github.com/sigp/lighthouse/blob/eaabe7c7343032ae0abb4bf660302b7ae5eded9f/crypto/xmss/src/lib.rs#L266-L278"
     },
     "lodestar": {
+      "usesProvedVerifier": false,
+      "integration": "The mainnet Node addon calls leanVM’s Rust XMSS verifier, not the proved assembly.",
       "result": "Not covered",
-      "finding": "The mainnet Node addon calls leanVM’s Rust XMSS verifier. The assembly checker rejected a candidate at an instruction-padding check.",
+      "finding": "The assembly checker rejected a candidate at an instruction-padding check.",
       "diagnostic": "invalid NOP padding for .align 16 at 0x25ad8df",
       "image": "docker.io/ethpandaops/lodestar@sha256:ba10df0a90e1a539183e853775afc335c4c858d05cbf49b5fcc8c5533d73e5b7",
       "path": "/usr/app/bindings/zig-out/lib/bindings-mainnet.node",
@@ -39,8 +45,10 @@
       "source": "https://github.com/ChainSafe/lodestar/blob/b3eb35946694c35dd33435a550dde48845a0f4b9/rust/lean_xmss/src/lib.rs#L179-L194"
     },
     "nimbus": {
+      "usesProvedVerifier": false,
+      "integration": "Nimbus calls leanVM’s Rust XMSS verifier through a C wrapper, not the proved assembly.",
       "result": "Not covered",
-      "finding": "Nimbus calls leanVM’s Rust XMSS verifier through a C wrapper. The checker did not find the proved assembly entry.",
+      "finding": "The checker did not find the proved assembly entry.",
       "diagnostic": "could not locate x86-64 function `xmss_verify`",
       "image": "docker.io/ethpandaops/nimbus-eth2@sha256:11df2a2a65ea71fa213318fd0c1d3a8935a9a22414b14a0d3d1c4e24f79b3cbb",
       "path": "/home/user/nimbus-eth2/build/nimbus_beacon_node",
@@ -50,6 +58,8 @@
       "source": "https://github.com/status-im/nimbus-eth2/blob/e40a371bcb6b47006a3915a06cf9c7d9a79a8651/beacon_chain/pq/leanxmss_ffi/src/lib.rs#L444-L460"
     },
     "prysm": {
+      "usesProvedVerifier": true,
+      "integration": "Prysm calls the lean-pq Go binding. Its checked wrapper targets the proved XMSS assembly.",
       "result": "Rejected",
       "finding": "The beacon executable requests an executable stack. Disassembly also shows a linker rewrite from mov to lea in the proved XMSS code.",
       "diagnostic": "PT_GNU_STACK requests executable stack",
@@ -61,6 +71,8 @@
       "source": "https://github.com/OffchainLabs/prysm/blob/dd5846afe03e523fd2ecf6577a38daf10e41f2b4/beacon-chain/core/pq/xmss.go#L21-L39"
     },
     "teku": {
+      "usesProvedVerifier": true,
+      "integration": "Teku calls LeanPq.xmssVerify. The lean-pq 0.25.0 Java binding calls the native entry that uses the proved XMSS verifier.",
       "result": "Pass",
       "finding": "The native library in Teku’s bundled JAR passed XMSS and SPHINCS, including both binding wrappers.",
       "image": "docker.io/ethpandaops/teku@sha256:00e5466356cef7124fff10d8d8034b54f37770802307ff881ca69c4c0fe88c9c",
