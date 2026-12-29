@@ -21,7 +21,7 @@ const directory = {
   Components: Object.entries(names).map(([key, name]) => ({
     name, links: ['protocol', 'prover', 'verifier', key === 'vm' ? 'guest' : 'contract']
       .map(role => ({label: labels[role], href: `#/${key}/${role}`,
-        evidence: site.overview[key === 'vm' ? 'vm' : 'signatures'][role]})),
+        level: site.overview[key === 'vm' ? 'vm' : 'signatures'][role]})),
   })),
   Artifacts: [...['Consensus', 'Execution'].map(layer => ({
     name: layer, links: Object.entries(gen.clients).filter(([, client]) => client.layer === layer)
@@ -38,13 +38,10 @@ function Links({section, overview = false}) {
   return directory[section].map(({name, links}) =>
     <div className="index-row" key={name}>
       <h3>{name}</h3>
-      <div className="index-links">{links.map(({href, label, evidence}) => {
-        if (!overview || !evidence) return <a key={href} href={href}>{label}</a>;
-        const [level, scope] = evidence;
+      <div className="index-links">{links.map(({href, label, level}) => {
+        if (!overview || !level) return <a key={href} href={href}>{label}</a>;
         return <a className="milestone" data-level={level} key={href} href={href}
-          aria-label={`${label}: ${levels[level]}, ${scope}`}>
-          {label}<span>{scope}</span>
-        </a>;
+          aria-label={`${label}: ${levels[level]}`}>{label}</a>;
       })}</div>
     </div>);
 }

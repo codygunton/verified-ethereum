@@ -4,16 +4,16 @@
   "release": "bindings-v0.25.0",
   "overview": {
     "signatures": {
-      "protocol": ["proved", "Signing correctness"],
-      "prover": ["tested", "Rust signer"],
-      "verifier": ["proved", "Linux assembly"],
-      "contract": ["partial", "Older bytecode only"]
+      "protocol": "proved",
+      "prover": "tested",
+      "verifier": "proved",
+      "contract": "partial"
     },
     "vm": {
-      "protocol": ["proved", "Soundness & completeness"],
-      "prover": ["tested", "Rust prover"],
-      "verifier": ["tested", "Rust verifier"],
-      "guest": ["partial", "One node only"]
+      "protocol": "proved",
+      "prover": "tested",
+      "verifier": "tested",
+      "guest": "partial"
     }
   },
   "claimTitles": {"1": "Claim 1: the specification is secure", "2": "Claim 2: the machine code computes the specification", "3": "Claim 3: what runs is that machine code"},
