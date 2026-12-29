@@ -16,7 +16,8 @@
       "sha256": "c1b8935774e839685b35b9b2841f07dbfc71e6adb50cd6924b98b42dedcc10a4",
       "checker": "bindings-v0.25.0",
       "wrappers": "XMSS direct entry",
-      "source": "https://github.com/grandinetech/grandine/blob/847578cf0a6f653bbf5630464bf8c25f135c1358/xmss/src/lean.rs#L61-L71"
+      "commit": "70d3a93ba4df2accf989fdc0d64cb3cbf1b8de55",
+      "source": "xmss/src/lean.rs#L61-L71"
     },
     "lighthouse": {
       "usesProvedVerifier": false,
@@ -29,7 +30,8 @@
       "sha256": "b77eb74b697d93579e9b51b778cb343a2a8ef15390bc65e63efb17f04c70cf12",
       "checker": "bindings-v0.25.0",
       "wrappers": "XMSS direct entry",
-      "source": "https://github.com/sigp/lighthouse/blob/eaabe7c7343032ae0abb4bf660302b7ae5eded9f/crypto/xmss/src/lib.rs#L266-L278"
+      "commit": "eaabe7c7343032ae0abb4bf660302b7ae5eded9f",
+      "source": "crypto/xmss/src/lib.rs#L266-L278"
     },
     "lodestar": {
       "usesProvedVerifier": false,
@@ -42,7 +44,8 @@
       "sha256": "2b322b6f7b3c0b70ef1df71253e2536b36496d663ad3f43f7cf31c3e45e5665e",
       "checker": "bindings-v0.26.0",
       "wrappers": "XMSS direct entry",
-      "source": "https://github.com/ChainSafe/lodestar/blob/b3eb35946694c35dd33435a550dde48845a0f4b9/rust/lean_xmss/src/lib.rs#L179-L194"
+      "commit": "b3eb35946694c35dd33435a550dde48845a0f4b9",
+      "source": "rust/lean_xmss/src/lib.rs#L179-L193"
     },
     "nimbus": {
       "usesProvedVerifier": false,
@@ -55,7 +58,8 @@
       "sha256": "f4d8e39f4e9bf16804e78d2fb6ce415e84bb4a320ef3f64d3beda6a6983dba91",
       "checker": "bindings-v0.25.0",
       "wrappers": "XMSS direct entry",
-      "source": "https://github.com/status-im/nimbus-eth2/blob/e40a371bcb6b47006a3915a06cf9c7d9a79a8651/beacon_chain/pq/leanxmss_ffi/src/lib.rs#L444-L460"
+      "commit": "e40a371bcb6b47006a3915a06cf9c7d9a79a8651",
+      "source": "beacon_chain/pq/leanxmss_ffi/src/lib.rs#L444-L460"
     },
     "prysm": {
       "usesProvedVerifier": true,
@@ -68,7 +72,8 @@
       "sha256": "882c0711b3ba8a963bc52875f097a2c5669f4c3522a6c2e8c3080d5cb607a323",
       "checker": "bindings-v0.25.0",
       "wrappers": "XMSS checked wrapper",
-      "source": "https://github.com/OffchainLabs/prysm/blob/dd5846afe03e523fd2ecf6577a38daf10e41f2b4/beacon-chain/core/pq/xmss.go#L21-L39"
+      "commit": "dd5846afe03e523fd2ecf6577a38daf10e41f2b4",
+      "source": "beacon-chain/core/pq/xmss.go#L21-L39"
     },
     "teku": {
       "usesProvedVerifier": true,
@@ -80,8 +85,9 @@
       "sha256": "9eea506a7608f86004886f2fc658550cea77056ecee35333e89becb1ca02e705",
       "checker": "bindings-v0.25.0",
       "wrappers": "XMSS and SPHINCS, bool and checked wrappers",
-      "source": "https://github.com/Consensys-Incorporated/teku/blob/ae7520e0166832a880bee8a3c7b5b11b03206405/infrastructure/xmss/src/main/java/tech/pegasys/teku/xmss/Xmss.java#L61-L71",
-      "dependency": "https://github.com/Consensys-Incorporated/teku/blob/ae7520e0166832a880bee8a3c7b5b11b03206405/gradle/versions.gradle#L49-L50"
+      "commit": "ae7520e0166832a880bee8a3c7b5b11b03206405",
+      "source": "infrastructure/xmss/src/main/java/tech/pegasys/teku/xmss/Xmss.java#L61-L71",
+      "dependency": "gradle/versions.gradle#L49-L50"
     }
   }
 }

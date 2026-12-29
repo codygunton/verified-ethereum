@@ -158,7 +158,6 @@ code { font: .89em/1.4 var(--mono); letter-spacing: 0; }
 .result a { text-decoration: underline; text-decoration-color: #9db0a8; text-underline-offset: 4px; }
 .result[data-value=No], .result[data-value=No] a { color: var(--soft); }
 .result[data-value=Unknown], .result[data-value=Unknown] a { color: #82541a; }
-.integration-scope { display: block; margin-top: 4px; font-size: .85em; color: var(--soft); }
 .orbit-elf { margin-top: 32px; max-width: 80ch; }
 .orbit-elf h3 { margin-top: 20px; }
 .orbit-elf details { margin-top: 12px; }

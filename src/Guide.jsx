@@ -274,21 +274,22 @@ function devnetXmssStatuses(check) {
 function DevnetXmss({id, client, release, check}) {
   const row = release.rows.find(({component}) => component === 'leanXMSS Verifier');
   const {integrated, verified} = devnetXmssStatuses(check);
+  const pinnedSource = `${GH}${client.repo}/blob/${check.commit}/`;
   return <article className="wrap client">
     <header className="document">
       <p className="eyebrow"><a href={`#/artifacts/${id}`}>{client.name} artifacts</a></p>
       <h1>{client.name} <em>leanXMSS Verifier</em></h1>
       <div className="pins">
         <a href="#/xmss/verifier">Verifier proof</a>
-        <a href={orbitElf.network}>Orbit devnet-1 inventory</a>
+        <a href={orbitElf.network}>Network inventory</a>
       </div>
     </header>
     <section className="orbit-elf" aria-labelledby="devnet-integration-heading">
-      <h2 id="devnet-integration-heading">Orbit devnet-1 integration</h2>
+      <h2 id="devnet-integration-heading">Verifier integration</h2>
       <div className="pins">
-        <a href={`${GH}${client.repo}/tree/orb-devnet-1`}>Devnet branch</a>
-        <a href={check.source}>Verifier call site at the pinned devnet revision</a>
-        {check.dependency && <a href={check.dependency}>Binding version pin</a>}
+        <span>Checked commit: <Revision pin={{repo: client.repo, commit: check.commit}}/></span>
+        <a href={pinnedSource + check.source}>Verifier call site</a>
+        {check.dependency && <a href={pinnedSource + check.dependency}>Binding version pin</a>}
       </div>
       <p><strong>Integrated: {integrated}.</strong> {check.integration}</p>
       <h3>Published Linux x86-64 image</h3>
@@ -325,13 +326,13 @@ export function Product({id, view}) {
       <h1>{name}</h1>
       <div className="pins">
         <a href={`${GH}${repo}`}>GitHub · {repo}</a>
-        <span>Current release: <a href={selected.url}>{selected.label}</a></span>
+        <span>{check ? 'Release reference' : 'Current release'}: <a href={selected.url}>{selected.label}</a></span>
         <Revision pin={{repo, commit: selected.commit}}/>
       </div>
     </header>
     {!client ? <p>{selected.description}</p> : <table className="integration">
       <thead><tr><th scope="col">Component</th>
-        <Definition label="Integrated">Does this release or devnet revision call the binding for the proved verifier?</Definition>
+        <Definition label="Integrated">Does the pinned revision call the binding for the proved verifier?</Definition>
         <Definition label="Verified integration">Did a post-link check confirm the proved verifier in the published artifact?</Definition>
       </tr></thead>
       <tbody>{selected.rows.map(row => {
@@ -344,7 +345,6 @@ export function Product({id, view}) {
         return <tr key={row.component}>
           <th scope="row"><span>{key && ['prover', 'verifier'].includes(route)
             ? <a href={`#/${key}/${route}`}>{row.component}</a> : row.component}</span>
-            {devnet && <small className="integration-scope">Orbit devnet-1</small>}
           </th>
           <Status value={integrated} href={evidence ?? row.source}/>
           <Status value={verified} href={evidence ?? (row.check === row.source ? undefined : row.check)}/>
