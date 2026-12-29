@@ -2,11 +2,13 @@ import {useRef, useState} from 'react';
 import roadmap from '../data/forks.json';
 import contracts from '../data/contracts.json';
 import assurance from '../data/assurance.json';
+import orbitElf from '../data/orbit-elf.json';
 import {GH, LEANVM, gen, site, source} from './lib.js';
 
 export const names = {sphincs: 'leanSPHINCS', xmss: 'leanXMSS', vm: 'leanVM'};
 export {contracts};
 const labels = {protocol: 'Protocol', prover: 'Prover', verifier: 'Verifier', contract: 'Smart Contract', guest: 'Guest Program'};
+const orbitElfRoute = '#/artifacts/orbit-devnet-1';
 
 function Revision({pin}) {
   return <a href={`${GH}${pin.repo}/commit/${pin.commit}`}><code>{pin.commit.slice(0, 8)}</code></a>;
@@ -34,6 +36,8 @@ const directory = {
   })), {
     name: 'Library', links: Object.entries(gen.libraries).map(([id, library]) =>
       ({label: library.name, href: `#/artifacts/${id}`})),
+  }, {
+    name: 'Devnet checks', links: [{label: 'Orbit devnet-1 linked code', href: orbitElfRoute}],
   }],
 };
 
@@ -267,6 +271,42 @@ function Status({value, href}) {
   return <td><a href={href} className="result" data-value={value}>{value}</a></td>;
 }
 
+export function OrbitElfChecks({selected}) {
+  return <article className="wrap client">
+    <header className="document">
+      <h1>Orbit devnet-1 linked-code checks</h1>
+      <div className="pins">
+        <a href={orbitElf.network}>Devnet inventory</a>
+        <span>Linux x86-64 · published container images</span>
+      </div>
+    </header>
+    <p>The checkers read the final ELF files with the caller check enabled. This tests whether the
+      proved code survived linking. It does not show which code a running client calls.</p>
+    <table className="integration orbit-elf">
+      <thead><tr><th scope="col">Client</th><th scope="col">Result</th><th scope="col">Evidence</th></tr></thead>
+      <tbody>{Object.entries(orbitElf.clients).map(([id, check]) =>
+        <tr key={id}>
+          <th scope="row"><a href={`#/artifacts/${id}`}>{gen.clients[id].name}</a></th>
+          <td>{check.result}</td>
+          <td>{check.finding}
+            <details open={id === selected || undefined}>
+              <summary>Artifact and checker</summary>
+              <dl>
+                <dt>Image manifest</dt><dd><code>{check.image}</code></dd>
+                <dt>ELF path</dt><dd><code>{check.path}</code></dd>
+                <dt>ELF SHA-256</dt><dd><code>{check.sha256}</code></dd>
+                <dt>Checker</dt><dd><a href={orbitElf.checkers[check.checker]}>{check.checker}</a>{' '}
+                  · {check.wrappers}</dd>
+                {check.diagnostic && <><dt>Checker diagnostic</dt><dd><code>{check.diagnostic}</code></dd></>}
+                <dt>Source</dt><dd><a href={check.source}>Client source</a></dd>
+              </dl>
+            </details>
+          </td>
+        </tr>)}</tbody>
+    </table>
+  </article>;
+}
+
 export function Product({id}) {
   const client = gen.clients[id];
   const selected = client ? client.snapshots.find(s => s.kind === 'Release') : gen.libraries[id];
@@ -280,6 +320,7 @@ export function Product({id}) {
         <Revision pin={{repo, commit: selected.commit}}/>
       </div>
     </header>
+    {Object.hasOwn(orbitElf.clients, id) && <p><a href={`${orbitElfRoute}/${id}`}>Orbit devnet-1 linked-code check</a></p>}
     {!client ? <p>{selected.description}</p> : <table className="integration">
       <thead><tr><th scope="col">Component</th>
         <Definition label="Integrated">Does the client call a library function that a formal proof covers?</Definition>

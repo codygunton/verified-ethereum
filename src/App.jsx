@@ -1,5 +1,5 @@
 import {useEffect, useState, Fragment} from "react";
-import {ContractEvidence, Directory, DocumentHeader, GlobalNav, Product, SpecViewer, Update, contracts, names} from "./Guide.jsx";
+import {ContractEvidence, Directory, DocumentHeader, GlobalNav, OrbitElfChecks, Product, SpecViewer, Update, contracts, names} from "./Guide.jsx";
 import {
   site, sig, ver, gen, LEANVM, GH, NOTE_KINDS, fill, matches, viewOf, cellRoute, sameCell, varsOf,
   pkgLabel, platLabel, cellName, source, scopeText, firstCell,
@@ -277,6 +277,7 @@ export default function App() {
   let body;
   if (valid) body = <Endpoint key={hash} scheme={page} role={role} mode={mode} parts={selection}/>;
   else if (page === "contracts" && Object.hasOwn(contracts, role)) body = <ContractEvidence id={role}/>;
+  else if (page === "artifacts" && role === "orbit-devnet-1") body = <OrbitElfChecks key={hash} selected={mode}/>;
   else if (page === "artifacts" && (Object.hasOwn(gen.clients, role) || Object.hasOwn(gen.libraries, role)))
     body = <Product id={role}/>;
   else body = <Directory/>;
