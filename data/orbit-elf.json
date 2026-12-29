@@ -14,7 +14,7 @@
       "sha256": "c1b8935774e839685b35b9b2841f07dbfc71e6adb50cd6924b98b42dedcc10a4",
       "checker": "bindings-v0.25.0",
       "wrappers": "XMSS direct entry",
-      "source": "https://github.com/grandinetech/grandine/blob/847578cf0a6f653bbf5630464bf8c25f135c1358/xmss/src/lib.rs#L378-L382"
+      "source": "https://github.com/grandinetech/grandine/blob/847578cf0a6f653bbf5630464bf8c25f135c1358/xmss/src/lean.rs#L61-L71"
     },
     "lighthouse": {
       "result": "Not covered",
@@ -68,7 +68,8 @@
       "sha256": "9eea506a7608f86004886f2fc658550cea77056ecee35333e89becb1ca02e705",
       "checker": "bindings-v0.25.0",
       "wrappers": "XMSS and SPHINCS, bool and checked wrappers",
-      "source": "https://github.com/Consensys-Incorporated/teku/blob/ae7520e0166832a880bee8a3c7b5b11b03206405/gradle/versions.gradle#L49-L50"
+      "source": "https://github.com/Consensys-Incorporated/teku/blob/ae7520e0166832a880bee8a3c7b5b11b03206405/infrastructure/xmss/src/main/java/tech/pegasys/teku/xmss/Xmss.java#L61-L71",
+      "dependency": "https://github.com/Consensys-Incorporated/teku/blob/ae7520e0166832a880bee8a3c7b5b11b03206405/gradle/versions.gradle#L49-L50"
     }
   }
 }

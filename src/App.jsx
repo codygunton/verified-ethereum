@@ -278,7 +278,7 @@ export default function App() {
   let body;
   if (valid) body = <Endpoint key={hash} scheme={page} role={role} mode={mode} parts={selection}/>;
   else if (page === "artifacts" && (Object.hasOwn(gen.clients, role) || Object.hasOwn(gen.libraries, role)))
-    body = <Product id={role}/>;
+    body = <Product key={role} id={role} view={mode}/>;
   else body = <Directory/>;
 
   return <>

@@ -264,34 +264,52 @@ function Status({value, href}) {
   return <td><a href={href} className="result" data-value={value}>{value}</a></td>;
 }
 
-function OrbitElfCheck({check}) {
-  return <section className="orbit-elf" aria-labelledby="orbit-elf-heading">
-    <h2 id="orbit-elf-heading">Orbit devnet-1 linked-code check</h2>
-    <p><strong>{check.result}.</strong> {check.finding}</p>
-    <div className="pins">
-      <a href={orbitElf.network}>Devnet inventory</a>
-      <span>Linux x86-64 · published devnet image</span>
-    </div>
-    <details>
-      <summary>Artifact and checker</summary>
-      <p>The checker reads the final ELF with the caller check enabled. It does not show which code
-        a running client calls.</p>
-      <dl>
-        <dt>Image manifest</dt><dd><code>{check.image}</code></dd>
-        <dt>ELF path</dt><dd><code>{check.path}</code></dd>
-        <dt>ELF SHA-256</dt><dd><code>{check.sha256}</code></dd>
-        <dt>Checker</dt><dd><a href={orbitElf.checkers[check.checker]}>{check.checker}</a>{' '}
-          · {check.wrappers}</dd>
-        {check.diagnostic && <><dt>Checker diagnostic</dt><dd><code>{check.diagnostic}</code></dd></>}
-        <dt>Source</dt><dd><a href={check.source}>Client source</a></dd>
-      </dl>
-    </details>
-  </section>;
+function DevnetXmss({id, client, release, check}) {
+  const row = release.rows.find(({component}) => component === 'leanXMSS Verifier');
+  return <article className="wrap client">
+    <header className="document">
+      <p className="eyebrow"><a href={`#/artifacts/${id}`}>{client.name} artifacts</a></p>
+      <h1>{client.name} <em>leanXMSS Verifier</em></h1>
+      <div className="pins">
+        <a href="#/xmss/verifier">Verifier proof</a>
+        <a href={orbitElf.network}>Orbit devnet-1 inventory</a>
+      </div>
+    </header>
+    <section className="orbit-elf" aria-labelledby="devnet-integration-heading">
+      <h2 id="devnet-integration-heading">Orbit devnet-1 integration</h2>
+      <div className="pins">
+        <a href={`${GH}${client.repo}/tree/orb-devnet-1`}>Devnet branch</a>
+        <a href={check.source}>Verifier call site at the pinned devnet revision</a>
+        {check.dependency && <a href={check.dependency}>Binding version pin</a>}
+      </div>
+      <h3>Published Linux x86-64 image</h3>
+      <p><strong>Post-link check: {check.result}.</strong> {check.finding}</p>
+      <details>
+        <summary>Artifact and checker</summary>
+        <p>The checker reads the final ELF with the caller check enabled. It does not show which code
+          a running client calls.</p>
+        <dl>
+          <dt>Image manifest</dt><dd><code>{check.image}</code></dd>
+          <dt>ELF path</dt><dd><code>{check.path}</code></dd>
+          <dt>ELF SHA-256</dt><dd><code>{check.sha256}</code></dd>
+          <dt>Checker</dt><dd><a href={orbitElf.checkers[check.checker]}>{check.checker}</a>{' '}
+            · {check.wrappers}</dd>
+          {check.diagnostic && <><dt>Checker diagnostic</dt><dd><code>{check.diagnostic}</code></dd></>}
+        </dl>
+      </details>
+    </section>
+    <section className="orbit-elf" aria-labelledby="release-integration-heading">
+      <h2 id="release-integration-heading">Current release</h2>
+      <p><a href={release.url}>{release.label}</a>: {row.detail} <a href={row.source}>Release source</a></p>
+    </section>
+  </article>;
 }
 
-export function Product({id}) {
+export function Product({id, view}) {
   const client = gen.clients[id];
   const selected = client ? client.snapshots.find(s => s.kind === 'Release') : gen.libraries[id];
+  const check = Object.hasOwn(orbitElf.clients, id) ? orbitElf.clients[id] : null;
+  if (view === 'xmss' && check) return <DevnetXmss id={id} client={client} release={selected} check={check}/>;
   const {name, repo} = client || selected;
   return <article className="wrap client">
     <header className="document">
@@ -311,15 +329,20 @@ export function Product({id}) {
         const [scheme, role] = row.component.split(' ');
         const key = Object.keys(names).find(k => names[k] === scheme);
         const route = role === 'Signer' ? 'prover' : role?.toLowerCase();
+        const devnet = check && row.component === 'leanXMSS Verifier';
+        const devnetLink = devnet && <a href={`#/artifacts/${id}/xmss`}>Orbit devnet-1 progress</a>;
+        const devnetOnly = devnet && row.integrated === 'No' && row.verified === 'No';
         return <tr key={row.component}>
           <th scope="row"><span>{key && ['prover', 'verifier'].includes(route)
             ? <a href={`#/${key}/${route}`}>{row.component}</a> : row.component}</span>
+            {!devnetOnly && devnetLink && <div>{devnetLink}</div>}
           </th>
-          <Status value={row.integrated} href={row.source}/>
-          <Status value={row.verified} href={row.check}/>
+          {devnetOnly ? <td colSpan={2}>{devnetLink}</td> : <>
+            <Status value={row.integrated} href={row.source}/>
+            <Status value={row.verified} href={row.check}/>
+          </>}
         </tr>;
       })}</tbody>
     </table>}
-    {Object.hasOwn(orbitElf.clients, id) && <OrbitElfCheck key={id} check={orbitElf.clients[id]}/>}
   </article>;
 }
