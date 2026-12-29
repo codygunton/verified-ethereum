@@ -256,12 +256,12 @@ function Definition({label, children}) {
       onKeyDown={e => { if (e.key === 'Escape') hide(true); }}>
       {label} <span aria-hidden="true">i</span>
     </button>
-    <span role="tooltip" id={id} hidden={hidden}>{children} Select a result to see the evidence.</span>
+    <span role="tooltip" id={id} hidden={hidden}>{children} A linked result opens its evidence.</span>
   </th>;
 }
 
 function Status({value, href}) {
-  return <td><a href={href} className="result" data-value={value}>{value}</a></td>;
+  return <td className="result" data-value={value}>{href ? <a href={href}>{value}</a> : value}</td>;
 }
 
 function DevnetXmss({id, client, release, check}) {
@@ -339,7 +339,7 @@ export function Product({id, view}) {
           </th>
           {devnetOnly ? <td colSpan={2}>{devnetLink}</td> : <>
             <Status value={row.integrated} href={row.source}/>
-            <Status value={row.verified} href={row.check}/>
+            <Status value={row.verified} href={row.check === row.source ? undefined : row.check}/>
           </>}
         </tr>;
       })}</tbody>
