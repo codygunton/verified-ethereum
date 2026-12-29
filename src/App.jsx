@@ -1,8 +1,8 @@
 import {useEffect, useState, Fragment} from "react";
-import {ContractUse, Directory, DocumentHeader, GlobalNav, Product, SpecViewer, Update, names} from "./Guide.jsx";
+import {ContractUse, Directory, DocumentHeader, GlobalNav, Product, SpecViewer, Update} from "./Guide.jsx";
 import {
   site, sig, ver, gen, LEANVM, GH, NOTE_KINDS, fill, matches, viewOf, cellRoute, sameCell, varsOf,
-  pkgLabel, platLabel, cellName, source, scopeText, firstCell,
+  pkgLabel, platLabel, cellName, source, scopeText, firstCell, signatureDoc, packagesOf, names,
 } from "./lib.js";
 
 const PIPELINE = `${import.meta.env.BASE_URL}pipeline.html`;
@@ -138,35 +138,35 @@ function Options({label, options}) {
 }
 
 function Signatures({scheme, parts, tab}) {
-  const b = sig.baseline;
+  const doc = signatureDoc(scheme), packages = packagesOf(scheme), b = doc.baseline;
   const [pkgId = b.package, platId = b.platform] = parts;
-  if (!site.packages.some(p => p.id === pkgId) || !site.platforms.some(p => p.id === platId))
+  if (!packages.some(p => p.id === pkgId) || !site.platforms.some(p => p.id === platId))
     return <p className="wrap section">Unknown package or platform. <a href={`#/${scheme}/verifier`}>Reset selection</a></p>;
-  const view = viewOf(pkgId, platId, scheme), base = viewOf(b.package, b.platform, b.scheme);
-  const isBase = sameCell(view, base);
-  const vars = varsOf(sig, view), baseVars = varsOf(sig, base);
+  const view = viewOf(pkgId, platId, scheme);
+  const base = doc === sig ? viewOf(b.package, b.platform, b.scheme) : null;
+  const isBase = base && sameCell(view, base);
+  const vars = varsOf(doc, view), baseVars = base && varsOf(doc, base);
   const cell = site.deliveries[view.delivery];
-  const notes = sig.notes.filter(n => matches(n.scope, view));
-  const noProof = sig.notes.find(n => n.id === "no-proof");
+  const notes = doc.notes.filter(n => matches(n.scope, view));
+  const hasAssembly = view.delivery !== "none";
   const delivery = v => site.deliveries[v.delivery];
   return <>
       <div className="wrap signature">
         <p className="status-line"><Chip status={cell.cell}>{cell.label}</Chip> {site.cellLegend[cell.cell]}</p>
         <details className="picker">
-          <summary>{platLabel(platId)} · {pkgLabel(pkgId)} <span>Change</span></summary>
+          <summary>{platLabel(platId)} · {pkgLabel(pkgId, scheme)} <span>Change</span></summary>
           <Options label="Platform" options={site.platforms.map(p => {
             const v = viewOf(pkgId, p.id, scheme);
             return {text: p.label, href: cellRoute(v, tab), on: p.id === platId, status: delivery(v)};
           })}/>
-          <Options label="Package" options={site.packages.map(p => {
+          <Options label="Package" options={packages.map(p => {
             const v = viewOf(p.id, platId, scheme);
             return {text: p.label, href: cellRoute(v, tab), on: p.id === pkgId, status: delivery(v)};
           })}/>
         </details>
       </div>
-      {tab === "theorems" ? <Theorems doc={sig} view={view} vars={vars} entries={sig.statements.filter(s => !s.repo)}/> : <>
-      {view.delivery === "none" ? <p className="wrap notice"><Prose text={fill(noProof.text, vars)}/></p>
-        : <Pipeline scheme={scheme} role="verifier" view={view}/>}
+      {tab === "theorems" ? <Theorems key={cellRoute(view, tab)} doc={doc} view={view} vars={vars} entries={doc.statements.filter(s => !s.repo)}/> : <>
+      {hasAssembly && <Pipeline scheme={scheme} role="verifier" view={view}/>}
       <section className="section alt" id="assumptions">
         <div className="wrap">
           <h2>Assumptions and gaps</h2>
@@ -177,10 +177,10 @@ function Signatures({scheme, parts, tab}) {
                 <h3 className="sub">{title}</h3>
                 <div className="tiles two">{list.map(n => (
                   <div className="tile note" key={n.id} id={`note-${n.id}`}>
-                    <h4>{fill(n.title, vars)}{!isBase && !matches(n.scope, base) && <span className="tag">Not in the baseline</span>}</h4>
+                    <h4>{fill(n.title, vars)}{base && !isBase && !matches(n.scope, base) && <span className="tag">Not in the baseline</span>}</h4>
                     <p><Prose text={fill(n.text, vars)}/></p>
                     <NoteLinks n={n}/>
-                    <Sources doc={sig} refs={n.refs} vars={vars}/>
+                    <Sources doc={doc} refs={n.refs} vars={vars}/>
                   </div>
                 ))}</div>
               </Fragment>
@@ -189,9 +189,9 @@ function Signatures({scheme, parts, tab}) {
         </div>
       </section>
 
-      <section className="section" id="baseline">
+      {base && <section className="section" id="baseline">
         <div className="wrap">{isBase ? <Digressions base={base}/> : <Compare view={view} base={base} notes={notes} vars={vars} baseVars={baseVars}/>}</div>
-      </section>
+      </section>}
       </>}
     </>;
 }

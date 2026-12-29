@@ -2,14 +2,16 @@
 // A note or a statement appears wherever its scope matches the selected cell.
 import site from "../data/site.json";
 import sig from "../data/signatures.json";
+import xmss from "../data/pipelines/xmss-verifier.json";
 import ver from "../data/verifier.json";
 import gen from "../generated.json";
 const rel = gen.release;
 
-export {site, sig, ver, rel, gen};
+export {site, sig, xmss, ver, rel, gen};
 
 export const LEANVM = "leanEthereum/leanVM";
 export const GH = "https://github.com/";
+export const names = {sphincs: "leanSPHINCS", xmss: "leanXMSS", vm: "leanVM"};
 
 // Each edge status is a colour and a line style, so the map reads without colour too.
 export const LINE = {
@@ -29,8 +31,11 @@ export function matches(scope, view) {
   return Object.entries(scope || {}).every(([k, v]) => (Array.isArray(v) ? v.includes(view[k]) : view[k] === v));
 }
 
+export const signatureDoc = scheme => scheme === "xmss" ? xmss : sig;
+export const packagesOf = scheme => signatureDoc(scheme).packages ?? site.packages;
+
 export function viewOf(packageId, platformId, scheme) {
-  const pkg = site.packages.find(p => p.id === packageId);
+  const pkg = packagesOf(scheme).find(p => p.id === packageId);
   const plat = site.platforms.find(p => p.id === platformId);
   const delivery = plat.os !== "linux" ? "none" : pkg.byPlatform?.[plat.id] ?? pkg.linux;
   return {scheme, package: pkg.id, platform: plat.id, arch: plat.arch, os: plat.os, delivery, wrapper: pkg.wrapper};
@@ -39,12 +44,12 @@ export function viewOf(packageId, platformId, scheme) {
 export const cellRoute = (v, tab = "trust") => `#/${v.scheme}/verifier/${tab}/${v.package}/${v.platform}`;
 export const sameCell = (a, b) => a.package === b.package && a.platform === b.platform && a.scheme === b.scheme;
 export const varsOf = (doc, v) => ({...doc.vars[v.scheme], ...doc.archVars[v.arch], ...doc.pairVars[`${v.scheme}/${v.arch}`]});
-export const pkgLabel = id => site.packages.find(p => p.id === id).label;
+export const pkgLabel = (id, scheme) => packagesOf(scheme).find(p => p.id === id).label;
 export const platLabel = id => site.platforms.find(p => p.id === id).label;
-export const cellName = v => `${sig.vars[v.scheme].name}, ${pkgLabel(v.package)}, ${platLabel(v.platform)}`;
+export const cellName = v => `${names[v.scheme]}, ${pkgLabel(v.package, v.scheme)}, ${platLabel(v.platform)}`;
 
 export function source(doc, r, vars) {
-  const repo = fill(r.repo || LEANVM, vars), commit = fill(r.commit || doc.commit, vars);
+  const repo = fill(r.repo || doc.repo || LEANVM, vars), commit = fill(r.commit || doc.commit, vars);
   const path = fill(r.path, vars), decl = fill(r.decl || "", vars);
   return {repo, commit, path, decl, key: `${repo}@${commit}:${path}#${decl}`};
 }

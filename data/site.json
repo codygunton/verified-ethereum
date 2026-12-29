@@ -1,6 +1,6 @@
 {
   "title": "Verified Ethereum",
-  "drafts": ["sphincs/prover", "sphincs/contract", "xmss/prover", "xmss/verifier", "xmss/contract", "vm/prover", "vm/verifier", "vm/guest"],
+  "drafts": ["sphincs/prover", "sphincs/contract", "xmss/prover", "xmss/contract", "vm/prover", "vm/verifier", "vm/guest"],
   "release": "bindings-v0.25.0",
   "overview": {
     "signatures": {
@@ -33,6 +33,7 @@
   "deliveries": {
     "release-strict": {"cell": "proved", "label": "proved"},
     "release-relaxed": {"cell": "gap", "label": "gap: relaxed link"},
+    "ci-only": {"cell": "unchecked-release", "label": "release ELF not checked"},
     "you-link": {"cell": "conditional", "label": "proved if your link keeps the instructions"},
     "none": {"cell": "outside", "label": "Rust verifier, tested"}
   },
@@ -40,6 +41,7 @@
     "proved": "The release links this artifact and the Lean checker passed on it. The theorems cover its verifier.",
     "conditional": "You do the final link. The theorems cover it when your link keeps the proved instructions. Run the checker to know.",
     "gap": "Known gap: the check accepts code that the theorems do not cover.",
+    "unchecked-release": "The package links the proved assembly. The release workflow does not run the Lean ELF checker on the published binary.",
     "outside": "No proved code. The Rust verifier runs, checked on known answers.",
     "pending": "The proof is in review."
   },

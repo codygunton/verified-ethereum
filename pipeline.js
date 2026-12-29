@@ -1,4 +1,4 @@
-import {gen, site, sig, ver, source, effectiveEdges, viewOf, varsOf, fill, mermaidText, LINE} from './src/lib.js';
+import {gen, site, ver, source, effectiveEdges, viewOf, varsOf, fill, mermaidText, LINE, signatureDoc, names} from './src/lib.js';
 export {default} from 'mermaid';
 
 function append(parent, tag, text, className) {
@@ -12,8 +12,9 @@ function append(parent, tag, text, className) {
 function model(params) {
   const scheme = params.get('scheme'), role = params.get('role');
   if (role === 'verifier') {
-    const doc = scheme === 'vm' ? ver : sig;
-    const view = doc === ver ? {} : viewOf(params.get('package'), params.get('platform'), scheme);
+    const doc = scheme === 'vm' ? ver : signatureDoc(scheme);
+    const view = doc === ver ? {} : viewOf(params.get('package') ?? doc.baseline.package,
+      params.get('platform') ?? doc.baseline.platform, scheme);
     return {doc, edges: effectiveEdges(doc, view), vars: doc === ver ? {} : varsOf(doc, view)};
   }
   const page = gen.pages[scheme][role];
@@ -44,7 +45,8 @@ export function configure() {
     link.textContent = `Last update ${gen.update.date} · ${gen.update.commit.slice(0, 8)} · View diff`;
     const s = params.get('scheme') || 'sphincs';
     const page = gen.pages[s]?.[params.get('role')];
-    const pin = page?.statements[0] || {repo: 'leanEthereum/leanVM', commit: gen.release.commit};
+    const pin = s === 'xmss' && params.get('role') === 'verifier' ? signatureDoc(s) :
+      page?.statements[0] || {repo: 'leanEthereum/leanVM', commit: gen.release.commit};
     const revision = document.createElement('a');
     revision.href = `https://github.com/${pin.repo}/commit/${pin.commit}`;
     revision.textContent = `${pin.repo} · ${pin.commit.slice(0, 8)}`;
@@ -58,7 +60,7 @@ export function configure() {
     heading.before(draft);
   }
   const {doc, edges, vars} = model(params);
-  document.title = heading.textContent = `${sig.vars[params.get('scheme')]?.name || 'leanVM'} · ${params.get('role')} pipeline`;
+  document.title = heading.textContent = `${names[params.get('scheme')]} · ${params.get('role')} pipeline`;
   document.querySelector('.pane-left > p').textContent = 'Select an arrow for its evidence. Drag to pan or scroll to zoom.';
   const legend = document.querySelector('.legend-bar');
   legend.replaceChildren();

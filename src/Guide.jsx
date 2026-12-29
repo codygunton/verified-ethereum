@@ -3,9 +3,7 @@ import roadmap from '../data/forks.json';
 import contracts from '../data/contracts.json';
 import assurance from '../data/assurance.json';
 import orbitElf from '../data/orbit-elf.json';
-import {GH, LEANVM, gen, site, source} from './lib.js';
-
-export const names = {sphincs: 'leanSPHINCS', xmss: 'leanXMSS', vm: 'leanVM'};
+import {GH, LEANVM, gen, site, source, xmss, names} from './lib.js';
 const labels = {protocol: 'Protocol', prover: 'Prover', verifier: 'Verifier', contract: 'EVM Verifier', guest: 'Guest Program'};
 
 function Revision({pin}) {
@@ -131,13 +129,14 @@ function Assurance({scheme, role}) {
   const spec = gen.specs[scheme];
   const pin = gen.release.specs.find(s => s.repo === spec.repo);
   const contract = role === 'contract';
+  const moved = scheme === 'xmss' && role === 'verifier';
   return <>
     <div className="assurance">
       <span>Audit status: {auditUrl ? <a href={auditUrl}>{audit || 'Unconfirmed (draft plan)'}</a> : audit || 'Unconfirmed'}</span>
       <span>Test coverage: {tests ? <a href={tests}>{tests.includes('/actions/') ? 'CI run' : 'Test suite'}</a> : 'No report'}</span>
       <span>Fuzzing: {fuzz ? <a href={fuzz}>{fuzzLabel || 'CI run'}</a> : 'No report'}</span>
     </div>
-    {role !== 'protocol' && pin && pin.commit !== spec.commit &&
+    {!moved && role !== 'protocol' && pin && pin.commit !== spec.commit &&
       <p className="proof-scope">
         {contract ? 'The proof covers an earlier contract, not the current verifier bytecode.' :
           <>The release evidence uses {names[scheme]} <Revision pin={pin}/>.</>}
@@ -158,6 +157,10 @@ export function DocumentHeader({scheme, role, tab, parts, page}) {
         <a href={`${GH}${spec.repo}/blob/${spec.commit}/${vm ? 'formal/Spec/LeanVm.lean' : spec.sections[0].formal}`}>Formal specification</a>
         <Revision pin={spec}/>
       </> : role === 'contract' ? <Revision pin={page.statements[0]}/> :
+        scheme === 'xmss' && role === 'verifier' ? <>
+          <span>Tracked release: <a href={`${GH}${xmss.repo}/releases/tag/${xmss.release}`}>eth-xmss-vrf {xmss.release}</a></span>
+          <Revision pin={xmss}/>
+        </> :
         <span>Latest release: <a href={`${GH}${LEANVM}/releases/tag/${gen.latest}`}>leanVM {gen.latest}</a>
           {gen.latest !== gen.release.tag && <> · Evidence: <a href={`${GH}${LEANVM}/releases/tag/${gen.release.tag}`}>{gen.release.tag}</a></>}
         </span>}

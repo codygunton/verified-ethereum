@@ -34,9 +34,9 @@
   },
   "xmss/verifier": {
     "audit": null,
-    "tests": "https://github.com/leanEthereum/leanVM/actions/runs/50159862311/job/154680854155",
-    "fuzz": "https://github.com/leanEthereum/leanVM/actions/runs/50159862331/job/154683798915",
-    "fuzzLabel": "Randomized tests"
+    "tests": "https://github.com/ethereum/eth-xmss-vrf/actions/runs/52592132695/job/162741986516",
+    "fuzz": "https://github.com/ethereum/eth-xmss-vrf/actions/runs/52592132695/job/162740943173",
+    "fuzzLabel": "Randomized decoder tests"
   },
   "xmss/contract": {
     "audit": null,

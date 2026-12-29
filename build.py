@@ -101,7 +101,7 @@ def expand(doc, fname, errors):
             env = {**doc["vars"].get(scheme, {}), **doc["archVars"].get(arch, {}),
                    **doc["pairVars"].get(f"{scheme}/{arch}", {})}
             src = {
-                "repo": fill(entry.get("repo", LEANVM), env, errors, fname),
+                "repo": fill(entry.get("repo", doc.get("repo", LEANVM)), env, errors, fname),
                 "commit": fill(entry.get("commit", doc["commit"]), env, errors, fname),
                 "path": fill(entry["path"], env, errors, fname),
                 "decl": fill(entry.get("decl", ""), env, errors, fname),
@@ -346,7 +346,7 @@ def client_sources(clients):
     return files
 
 
-def check_assurance(records, specs, pages, release):
+def check_assurance(records, specs, pages, release, xmss):
     expected = {f"{name}/{role}" for name, roles in pages.items() for role in {*roles, "verifier"}}
     if set(records) != expected:
         sys.exit(f"error: assurance records differ from components: {set(records) ^ expected}")
@@ -358,6 +358,8 @@ def check_assurance(records, specs, pages, release):
             pin = specs[name]
         elif role == "contract":
             pin = pages[name][role]["statements"][0]
+        elif key == "xmss/verifier":
+            pin = xmss
         else:
             pin = dict(repo=LEANVM, commit=release["commit"])
         repo = pin["repo"]
@@ -395,7 +397,9 @@ def main():
     latest = (gh(f"repos/{LEANVM}/releases/latest", "--jq", ".tag_name") or "").strip()
     if not latest.startswith("bindings-v"):
         sys.exit("error: cannot resolve latest leanVM bindings release")
-    docs = {name: load(name) for name in ("signatures.json", "verifier.json")}
+    xmss_path = "pipelines/xmss-verifier.json"
+    docs = {name: load(name) for name in ("signatures.json", "verifier.json", xmss_path)}
+    xmss = docs[xmss_path]
     releases = {f"releases/{n}": load(f"releases/{n}")
                 for n in sorted(os.listdir(os.path.join(args.data, "releases"))) if n.endswith(".json")}
 
@@ -413,7 +417,7 @@ def main():
     specs = load("schemes.json")
     specs["vm"] = catalog.vm_spec(release["commit"])
     pages = catalog.endpoints(specs, load)
-    check_assurance(load("assurance.json"), specs, pages, release)
+    check_assurance(load("assurance.json"), specs, pages, release, xmss)
     register_pages(specs, pages, release, sources)
     clients = {path.stem: load(f"clients/{path.name}") for path in sorted(Path(args.data, "clients").glob("*.json"))}
     for client in clients.values():
@@ -425,7 +429,7 @@ def main():
             sys.exit(f"error: invalid library release for {name}")
     release_pins = {pin["repo"]: pin["commit"] for pin in release["specs"]}
     for doc in docs.values():
-        if doc["commit"] != release["commit"]:
+        if doc.get("repo", LEANVM) == LEANVM and doc["commit"] != release["commit"]:
             sys.exit(f"error: {doc['id']} commit does not match {release['tag']}")
     for name, row in docs["signatures.json"]["vars"].items():
         repo = specs[name]["repo"]
@@ -445,6 +449,8 @@ def main():
         for lib in libraries.values():
             repo, tag = lib["repo"], lib["label"]
             tags[repo, tag, lib["commit"]] = pool.submit(gh, f"repos/{repo}/commits/{tag}", "--jq", ".sha")
+        repo, tag = xmss["repo"], xmss["release"]
+        tags[repo, tag, xmss["commit"]] = pool.submit(gh, f"repos/{repo}/commits/{tag}", "--jq", ".sha")
         for c in {s["commit"] for s in sources.values() if s["repo"] == LEANVM}:
             trees[c] = pool.submit(tree, c)
         for t in need_text:
