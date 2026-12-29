@@ -6,9 +6,7 @@ import orbitElf from '../data/orbit-elf.json';
 import {GH, LEANVM, gen, site, source} from './lib.js';
 
 export const names = {sphincs: 'leanSPHINCS', xmss: 'leanXMSS', vm: 'leanVM'};
-export {contracts};
-const labels = {protocol: 'Protocol', prover: 'Prover', verifier: 'Verifier', contract: 'Smart Contract', guest: 'Guest Program'};
-const orbitElfRoute = '#/artifacts/orbit-devnet-1';
+const labels = {protocol: 'Protocol', prover: 'Prover', verifier: 'Verifier', contract: 'EVM Verifier', guest: 'Guest Program'};
 
 function Revision({pin}) {
   return <a href={`${GH}${pin.repo}/commit/${pin.commit}`}><code>{pin.commit.slice(0, 8)}</code></a>;
@@ -22,22 +20,17 @@ export function Update() {
 }
 
 const directory = {
-  Components: [...Object.entries(names).map(([key, name]) => ({
+  Components: Object.entries(names).map(([key, name]) => ({
     name, links: ['protocol', 'prover', 'verifier', key === 'vm' ? 'guest' : 'contract']
       .map(role => ({label: labels[role], href: `#/${key}/${role}`,
         evidence: site.overview[key === 'vm' ? 'vm' : 'signatures'][role]})),
-  })), {
-    name: 'Smart Contracts', links: Object.entries(contracts).map(([id, contract]) =>
-      ({label: contract.name, href: `#/contracts/${id}`})),
-  }],
+  })),
   Artifacts: [...['Consensus', 'Execution'].map(layer => ({
     name: layer, links: Object.entries(gen.clients).filter(([, client]) => client.layer === layer)
       .map(([id, client]) => ({label: client.name, href: `#/artifacts/${id}`})),
   })), {
     name: 'Library', links: Object.entries(gen.libraries).map(([id, library]) =>
       ({label: library.name, href: `#/artifacts/${id}`})),
-  }, {
-    name: 'Devnet checks', links: [{label: 'Orbit devnet-1 linked code', href: orbitElfRoute}],
   }],
 };
 
@@ -116,21 +109,21 @@ export function Directory() {
   </div>;
 }
 
-export function ContractEvidence({id}) {
-  const {name, status, milestone, milestoneSource, entries} = contracts[id];
-  return <article className="wrap contract-evidence">
-    <header className="document">
-      <p className="eyebrow">{status}</p>
-      <h1>{name}</h1>
-      <p className="lede">{milestone} <a href={milestoneSource}>Source</a></p>
-    </header>
+export function ContractUse({scheme}) {
+  const evidence = contracts[scheme];
+  if (!evidence) return null;
+  const {name, status, milestone, milestoneSource, entries} = evidence;
+  return <section className="wrap contract-evidence" aria-labelledby="contract-use-heading">
+    <h2 id="contract-use-heading">{name}</h2>
+    <p className="eyebrow">{status}</p>
+    <p className="lede">{milestone} <a href={milestoneSource}>Source</a></p>
     <dl>{entries.map(({label, text, link, extra}) => <div key={label}>
       <dt>{label}</dt>
       <dd>{text}{link && <div className="pins">
         <a href={link[1]}>{link[0]}</a>{extra && <a href={extra[1]}>{extra[0]}</a>}
       </div>}</dd>
     </div>)}</dl>
-  </article>;
+  </section>;
 }
 
 function Assurance({scheme, role}) {
@@ -271,40 +264,29 @@ function Status({value, href}) {
   return <td><a href={href} className="result" data-value={value}>{value}</a></td>;
 }
 
-export function OrbitElfChecks({selected}) {
-  return <article className="wrap client">
-    <header className="document">
-      <h1>Orbit devnet-1 linked-code checks</h1>
-      <div className="pins">
-        <a href={orbitElf.network}>Devnet inventory</a>
-        <span>Linux x86-64 · published container images</span>
-      </div>
-    </header>
-    <p>The checkers read the final ELF files with the caller check enabled. This tests whether the
-      proved code survived linking. It does not show which code a running client calls.</p>
-    <table className="integration orbit-elf">
-      <thead><tr><th scope="col">Client</th><th scope="col">Result</th><th scope="col">Evidence</th></tr></thead>
-      <tbody>{Object.entries(orbitElf.clients).map(([id, check]) =>
-        <tr key={id}>
-          <th scope="row"><a href={`#/artifacts/${id}`}>{gen.clients[id].name}</a></th>
-          <td>{check.result}</td>
-          <td>{check.finding}
-            <details open={id === selected || undefined}>
-              <summary>Artifact and checker</summary>
-              <dl>
-                <dt>Image manifest</dt><dd><code>{check.image}</code></dd>
-                <dt>ELF path</dt><dd><code>{check.path}</code></dd>
-                <dt>ELF SHA-256</dt><dd><code>{check.sha256}</code></dd>
-                <dt>Checker</dt><dd><a href={orbitElf.checkers[check.checker]}>{check.checker}</a>{' '}
-                  · {check.wrappers}</dd>
-                {check.diagnostic && <><dt>Checker diagnostic</dt><dd><code>{check.diagnostic}</code></dd></>}
-                <dt>Source</dt><dd><a href={check.source}>Client source</a></dd>
-              </dl>
-            </details>
-          </td>
-        </tr>)}</tbody>
-    </table>
-  </article>;
+function OrbitElfCheck({check}) {
+  return <section className="orbit-elf" aria-labelledby="orbit-elf-heading">
+    <h2 id="orbit-elf-heading">Orbit devnet-1 linked-code check</h2>
+    <p><strong>{check.result}.</strong> {check.finding}</p>
+    <div className="pins">
+      <a href={orbitElf.network}>Devnet inventory</a>
+      <span>Linux x86-64 · published devnet image</span>
+    </div>
+    <details>
+      <summary>Artifact and checker</summary>
+      <p>The checker reads the final ELF with the caller check enabled. It does not show which code
+        a running client calls.</p>
+      <dl>
+        <dt>Image manifest</dt><dd><code>{check.image}</code></dd>
+        <dt>ELF path</dt><dd><code>{check.path}</code></dd>
+        <dt>ELF SHA-256</dt><dd><code>{check.sha256}</code></dd>
+        <dt>Checker</dt><dd><a href={orbitElf.checkers[check.checker]}>{check.checker}</a>{' '}
+          · {check.wrappers}</dd>
+        {check.diagnostic && <><dt>Checker diagnostic</dt><dd><code>{check.diagnostic}</code></dd></>}
+        <dt>Source</dt><dd><a href={check.source}>Client source</a></dd>
+      </dl>
+    </details>
+  </section>;
 }
 
 export function Product({id}) {
@@ -320,7 +302,6 @@ export function Product({id}) {
         <Revision pin={{repo, commit: selected.commit}}/>
       </div>
     </header>
-    {Object.hasOwn(orbitElf.clients, id) && <p><a href={`${orbitElfRoute}/${id}`}>Orbit devnet-1 linked-code check</a></p>}
     {!client ? <p>{selected.description}</p> : <table className="integration">
       <thead><tr><th scope="col">Component</th>
         <Definition label="Integrated">Does the client call a library function that a formal proof covers?</Definition>
@@ -339,5 +320,6 @@ export function Product({id}) {
         </tr>;
       })}</tbody>
     </table>}
+    {Object.hasOwn(orbitElf.clients, id) && <OrbitElfCheck key={id} check={orbitElf.clients[id]}/>}
   </article>;
 }

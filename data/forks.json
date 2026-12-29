@@ -5,12 +5,10 @@
     ]},
     {"name": "Hegotá", "source": "upgrade/hegota/", "target": "Q1 2027", "targetSource": "calls/acdc/194/", "items": [
       {"eip": 8141, "links": [["sphincs/prover", "leanSPHINCS signer"], ["sphincs/verifier", "leanSPHINCS native verifier"]]},
-      {"eip": 8483, "links": [["contracts/registration", "leanXMSS registration contracts and shared verifier"]]},
-      {"links": [["contracts/wallet", "leanSPHINCS wallet contracts"]]}
+      {"eip": 8483, "links": [["xmss/contract", "leanXMSS registration contracts and shared verifier"]]}
     ]},
     {"name": "I*", "source": "calls/acdc/194/", "target": "April–May 2027", "items": [
-      {"eip": 8558, "links": [["xmss/prover", "leanXMSS signer"], ["xmss/verifier", "leanXMSS consensus verifier"]]},
-      {"eip": 8394, "links": [["contracts/deposit", "Post-quantum deposit contract and key registry"]]}
+      {"eip": 8558, "links": [["xmss/prover", "leanXMSS signer"], ["xmss/verifier", "leanXMSS consensus verifier"]]}
     ]},
     {"name": "J*", "source": "https://pq.ethereum.org/plan/#path-pqai-full-orbit", "target": "September 2027", "items": [
       {"links": [["vm/prover", "leanVM prover"], ["vm/verifier", "leanVM verifier"], ["vm/guest", "leanVM guest program"]]}
