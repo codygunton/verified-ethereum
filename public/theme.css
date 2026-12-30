@@ -1,0 +1,45 @@
+/* GitHub Primer neutrals and semantic color ramps, shared by the site and graph iframe. */
+:root {
+  color-scheme: light;
+  --canvas: #f6f8fa;
+  --surface: #ffffff;
+  --inset: #eaeef2;
+  --fg: #1f2328;
+  --muted: #424a53;
+  --border: #d0d7de;
+  --border-strong: #6e7781;
+  --accent: #0550ae;
+  --accent-bg: #ddf4ff;
+  --attention-bg: #fff1e5;
+  --shadow: #1f232824;
+  --proved: #116329;
+  --checked: var(--accent);
+  --trusted: #6639ba;
+  --untrusted: var(--muted);
+  --gap: #a40e26;
+  --pending: #953800;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --canvas: #22272e;
+    --surface: #2d333b;
+    --inset: #1c2128;
+    --fg: #e6edf3;
+    --muted: #adbac7;
+    --border: #444c56;
+    --border-strong: #768390;
+    --accent: #6cb6ff;
+    --accent-bg: #1e3e5e;
+    --attention-bg: #4b301b;
+    --shadow: #1c212880;
+    --proved: #6bc46d;
+    --trusted: #dcbdfb;
+    --gap: #ff938a;
+    --pending: #f0b772;
+  }
+}
+
+::selection { color: var(--fg); background: var(--accent-bg); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }

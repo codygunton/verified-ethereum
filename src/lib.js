@@ -13,16 +13,6 @@ export const LEANVM = "leanEthereum/leanVM";
 export const GH = "https://github.com/";
 export const names = {sphincs: "leanSPHINCS", xmss: "leanXMSS", vm: "leanVM"};
 
-// Each edge status is a colour and a line style, so the map reads without colour too.
-export const LINE = {
-  proved: {c: "#176450", w: 2.4, d: ""},
-  checked: {c: "#89590f", w: 1.8, d: "7 4"},
-  trusted: {c: "#625283", w: 1.8, d: "1.5 4"},
-  untrusted: {c: "#52625d", w: 1.4, d: ""},
-  gap: {c: "#a0381e", w: 2.4, d: "7 4"},
-  pending: {c: "#305777", w: 1.8, d: "2 3"},
-};
-
 export const NOTE_KINDS = [["assumption", "Assumptions"], ["gap", "Known gaps"], ["difference", "Differences"]];
 
 export const fill = (s, vars) => String(s).replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
@@ -79,10 +69,6 @@ export function mermaidText(doc, edges, vars) {
     if (title) out.push("  end");
   }
   for (const e of edges) out.push(`  ${e.from} -->|"${q(e.label)}"| ${e.to}`);
-  edges.forEach((e, i) => {
-    const l = LINE[e.status];
-    out.push(`  linkStyle ${i} stroke:${l.c},stroke-width:${l.w}px${l.d ? `,stroke-dasharray:${l.d}` : ""}`);
-  });
   return out.join("\n");
 }
 

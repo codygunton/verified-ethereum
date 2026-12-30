@@ -1,4 +1,4 @@
-import {gen, site, ver, source, effectiveEdges, viewOf, varsOf, fill, mermaidText, LINE, signatureDoc, names} from './src/lib.js';
+import {gen, site, ver, source, effectiveEdges, viewOf, varsOf, fill, mermaidText, signatureDoc, names} from './src/lib.js';
 export {default} from 'mermaid';
 
 function append(parent, tag, text, className) {
@@ -35,6 +35,42 @@ function model(params) {
   return {doc: {nodes, clusters: [{nodes: Object.keys(nodes)}]}, edges, vars:{}};
 }
 
+export function decorateGraph(svg, paths, labels, cards) {
+  const legend = document.querySelector('.legend-bar');
+  const swatch = document.getElementById('legend-swatch');
+  const roles = Array.from(cards, card => card.dataset.role);
+  const markers = new Set();
+  paths.forEach((path, i) => {
+    const role = roles[i];
+    path.dataset.role = role;
+    const id = path.getAttribute('marker-end')?.match(/#([^)]*)\)$/)?.[1];
+    const marker = id && svg.getElementById(id);
+    if (!marker) return;
+    const key = `${id}-${role}`;
+    if (!markers.has(key)) {
+      const copy = marker.cloneNode(true);
+      copy.id = key;
+      copy.dataset.role = role;
+      marker.after(copy);
+      markers.add(key);
+    }
+    path.setAttribute('marker-end', `url(#${key})`);
+  });
+  labels.forEach((label, i) => {
+    const step = Number(label.textContent.trim().match(/^(\d+)\./)?.[1] ?? i + 1);
+    label.dataset.role = roles[step - 1];
+  });
+  legend.replaceChildren();
+  for (const [role, description] of Object.entries(site.edgeLegend)) {
+    if (!roles.includes(role)) continue;
+    const item = append(legend, 'span', '', 'legend-item');
+    item.dataset.role = role;
+    item.title = description;
+    item.append(swatch.content.cloneNode(true));
+    append(item, 'strong', role);
+  }
+}
+
 // The original, unparameterized document is the leanSPHINCS assembly pipeline.
 export function configure() {
   const params = new URLSearchParams(location.search);
@@ -62,13 +98,6 @@ export function configure() {
   const {doc, edges, vars} = model(params);
   document.title = heading.textContent = `${names[params.get('scheme')]} · ${params.get('role')} pipeline`;
   document.querySelector('.pane-left > p').textContent = 'Select an arrow for its evidence. Drag to pan or scroll to zoom.';
-  const legend = document.querySelector('.legend-bar');
-  legend.replaceChildren();
-  for (const status of new Set(edges.map(e => e.status))) {
-    const item = append(legend, 'strong', status);
-    item.style.color = LINE[status].c;
-    item.title = site.edgeLegend[status];
-  }
   const pane = document.querySelector('.pane-right');
   const head = pane.querySelector('.pane-right-head');
   head.querySelector('h2').textContent = 'Evidence by step';
@@ -81,10 +110,9 @@ export function configure() {
     card.id = `step-${i+1}`;
     card.dataset.step = i+1;
     card.dataset.role = e.status;
-    card.style.borderLeftColor = LINE[e.status].c;
     const label = e.title ? `${i+1}. ${e.title}` : fill(e.label, vars);
     const title = append(card, 'p', label, 'step-title');
-    append(title, 'span', e.status, 'step-status').style.color = LINE[e.status].c;
+    append(title, 'span', e.status, 'step-status');
     const list = append(card, 'ul', '');
     function link(parent, ref, text) {
       const s = source(doc, ref, vars);
