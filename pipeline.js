@@ -86,22 +86,39 @@ export function configure() {
     const title = append(card, 'p', label, 'step-title');
     append(title, 'span', e.status, 'step-status').style.color = LINE[e.status].c;
     const list = append(card, 'ul', '');
-    function detail(prefix, text) {
-      const li = append(list, 'li', '');
-      if (prefix) append(li, 'strong', `${prefix}: `);
-      li.append(fill(text, vars));
-    }
-    for (const h of e.here) detail(fill(h.title, vars), h.text);
-    detail(e.here.length ? 'Baseline' : '', e.what);
-    if (e.evidence) detail('Evidence', e.evidence);
-    if (e.close) detail('What remains', e.close);
-    for (const ref of e.refs || []) {
+    function link(parent, ref, text) {
       const s = source(doc, ref, vars);
-      const a = append(card, 'a', `${s.decl || s.path} · ${s.commit.slice(0, 8)}`);
+      const a = append(parent, 'a', text ?? `${s.decl || s.path} · ${s.commit.slice(0, 8)}`);
       a.title = `${s.repo}/${s.path}`;
       a.href = gen.refs[s.key].url;
       a.target = '_blank';
       a.rel = 'noopener';
+    }
+    function detail(prefix, text, refs) {
+      const li = append(list, 'li', '');
+      if (prefix) append(li, 'strong', `${prefix}: `);
+      const prose = fill(text, vars);
+      let offset = 0;
+      if (doc.inlineRefs) {
+        for (const match of prose.matchAll(/\[([^\]]+)\]\[(\d+)\]/g)) {
+          li.append(prose.slice(offset, match.index));
+          link(li, refs[Number(match[2]) - 1], match[1]);
+          offset = match.index + match[0].length;
+        }
+      }
+      li.append(prose.slice(offset));
+    }
+    const notes = () => {
+      for (const h of e.here) detail(fill(h.title, vars), h.text, h.refs);
+    };
+    if (!doc.inlineRefs) notes();
+    detail(doc.inlineRefs ? 'Claim' : e.here.length ? 'Baseline' : '', e.what, e.refs);
+    if (e.evidence) detail('Evidence', e.evidence, e.refs);
+    if (doc.inlineRefs) notes();
+    if (e.close) detail('What remains', e.close, e.refs);
+    if (!doc.inlineRefs) {
+      for (const ref of e.refs || []) link(card, ref);
+      for (const h of e.here) for (const ref of h.refs) link(card, ref);
     }
   });
   document.getElementById('pipeline-diagram').textContent = mermaidText(doc, edges, vars);

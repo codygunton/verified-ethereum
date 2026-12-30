@@ -243,7 +243,9 @@
       cursor: pointer;
       transition: border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
     }
-    .step-card a, .pane-left > a { display: block; font-size: .83rem; color: #125e53; overflow-wrap: anywhere; }
+    .step-card a, .pane-left > a { color: #125e53; overflow-wrap: anywhere; }
+    .step-card > a, .pane-left > a { display: block; font-size: .83rem; }
+    .step-card li a { text-decoration: underline; text-underline-offset: .15em; }
     .step-status { margin-left: .65em; font: bold .77rem monospace; text-transform: uppercase; }
     .step-card:has(.step-status) { overflow-wrap: anywhere; }
     .step-card ul:has(+ a) { margin-bottom: 10px; }

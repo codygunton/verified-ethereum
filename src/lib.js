@@ -63,8 +63,7 @@ export function effectiveEdges(doc, view) {
     for (const [id, o] of Object.entries(n.edges)) {
       const e = byId.get(id);
       if (o.status) e.status = o.status;
-      e.here.push({text: o.note, title: n.title});
-      if (n.refs) e.refs = [...(e.refs || []), ...n.refs];
+      e.here.push({text: o.note, title: n.title, refs: n.refs || []});
     }
   }
   return edges;

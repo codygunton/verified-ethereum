@@ -138,6 +138,22 @@ def check_templates(doc, fname, errors):
     walk(doc)
 
 
+def check_inline_refs(doc, fname, errors):
+    if not doc.get("inlineRefs"):
+        return
+
+    def check(refs, passages, location):
+        cited = {int(i) for text in passages for i in re.findall(r"\[[^\]]+\]\[(\d+)\]", text)}
+        if cited != set(range(1, len(refs) + 1)):
+            errors.append(f"error: {fname}: inline citations do not match refs for {location}")
+
+    for edge in doc["edges"]:
+        check(edge.get("refs", []), (edge.get(k, "") for k in ("what", "evidence", "close")), edge["label"])
+    for note in doc["notes"]:
+        for override in note.get("edges", {}).values():
+            check(note.get("refs", []), [override["note"]], note["id"])
+
+
 def tree(commit):
     text = cached(f"tree-{commit}.json", lambda: gh(f"repos/{LEANVM}/git/trees/{commit}?recursive=1"))
     if text is None:
@@ -407,6 +423,7 @@ def main():
     sources = {}
     for fname, doc in docs.items():
         check_templates(doc, fname, errors)
+        check_inline_refs(doc, fname, errors)
         for k, src in expand(doc, fname, errors).items():
             if k in sources:
                 sources[k]["stmt"] |= src["stmt"]
