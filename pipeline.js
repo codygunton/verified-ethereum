@@ -1,6 +1,8 @@
 import {gen, site, ver, source, effectiveEdges, viewOf, varsOf, fill, mermaidText, signatureDoc, names} from './src/lib.js';
 export {default} from 'mermaid';
 
+const statusLabel = status => status === 'checked' ? 'tested' : status;
+
 function append(parent, tag, text, className) {
   const el = document.createElement(tag);
   el.textContent = text;
@@ -30,7 +32,7 @@ function model(params) {
   const edges = page.steps.map((s, i) => {
     const from = node(s.from ?? page.steps[i-1]?.label ?? 'Starting assumptions');
     const to = node(s.to ?? s.label);
-    return {...s, from, to, label: `${i+1}. ${s.from ? s.label : s.status}`, title: s.label, here: []};
+    return {...s, from, to, label: `${i+1}. ${s.from ? s.label : statusLabel(s.status)}`, title: s.label, here: []};
   });
   return {doc: {nodes, clusters: [{nodes: Object.keys(nodes)}]}, edges, vars:{}};
 }
@@ -67,7 +69,7 @@ export function decorateGraph(svg, paths, labels, cards) {
     item.dataset.role = role;
     item.title = description;
     item.append(swatch.content.cloneNode(true));
-    append(item, 'strong', role);
+    append(item, 'strong', statusLabel(role));
   }
 }
 
@@ -112,7 +114,7 @@ export function configure() {
     card.dataset.role = e.status;
     const label = e.title ? `${i+1}. ${e.title}` : fill(e.label, vars);
     const title = append(card, 'p', label, 'step-title');
-    append(title, 'span', e.status, 'step-status');
+    append(title, 'span', statusLabel(e.status), 'step-status');
     const list = append(card, 'ul', '');
     function link(parent, ref, text) {
       const s = source(doc, ref, vars);
