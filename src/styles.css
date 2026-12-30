@@ -103,7 +103,7 @@ code { font: .89em/1.4 var(--mono); letter-spacing: 0; }
 .key { gap: 8px 20px; color: var(--soft); font-size: .82rem; }
 .key span { display: inline-flex; align-items: center; gap: 7px; }
 .overview [data-level=proved] { --mark: var(--proved); }
-.overview [data-level=partial] { --mark: repeating-linear-gradient(115deg, var(--checked) 0 3px, var(--line) 3px 6px); }
+.overview [data-level=partial] { --mark: repeating-linear-gradient(115deg, var(--accent) 0 3px, var(--line) 3px 6px); }
 .overview [data-level=tested] { --mark: var(--pending); }
 .key span::before, .milestone::before { content: ''; display: block; background: var(--mark); height: 5px; border-radius: 2px; }
 .key span::before { width: 23px; }
@@ -221,8 +221,6 @@ main { min-height: 70vh; padding-bottom: 62px; }
 .mpkg { font-weight: 560; }
 .platform { display: none; }
 .c-proved { --c: var(--proved); }
-.c-checked { --c: var(--checked); }
-.c-trusted { --c: var(--trusted); }
 .c-conditional, .c-pending { --c: var(--pending); }
 .c-gap, .c-unchecked-release { --c: var(--gap); }
 .c-neutral, .c-untrusted, .c-outside { --c: var(--muted); }

@@ -47,8 +47,7 @@
   },
   "edgeLegend": {
     "proved": "Lean theorem",
-    "checked": "a test or tool checks specific inputs or artifacts",
-    "trusted": "no proof and no check",
+    "unproven": "no proof for this step; the evidence says which tests or checks apply",
     "untrusted": "not trusted for the result",
     "gap": "known gap",
     "pending": "in review"

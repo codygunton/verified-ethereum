@@ -13,8 +13,7 @@
   --attention-bg: #fff1e5;
   --shadow: #1f232824;
   --proved: #116329;
-  --checked: var(--accent);
-  --trusted: #6639ba;
+  --unproven: var(--accent);
   --untrusted: var(--muted);
   --gap: #a40e26;
   --pending: #953800;
@@ -35,7 +34,6 @@
     --attention-bg: #4b301b;
     --shadow: #1c212880;
     --proved: #6bc46d;
-    --trusted: #dcbdfb;
     --gap: #ff938a;
     --pending: #f0b772;
   }
